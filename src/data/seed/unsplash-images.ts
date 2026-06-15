@@ -1,0 +1,40 @@
+/** Stable Unsplash URLs for demo / seed content (images.unsplash.com) */
+
+export const UNSPLASH = {
+  team: {
+    sofya: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&fit=crop&crop=faces",
+    alexey: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=faces",
+    vladislav: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop&crop=faces",
+    nikita: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop&crop=faces",
+    valeria: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&h=400&fit=crop&crop=faces",
+    petr: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&h=400&fit=crop&crop=faces",
+    anton: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&h=400&fit=crop&crop=faces",
+    pavel: "https://images.unsplash.com/photo-1539577353454-961945069d93?w=400&h=400&fit=crop&crop=faces",
+    denis: "https://images.unsplash.com/photo-1463453091185-319ce274856?w=400&h=400&fit=crop&crop=faces",
+  },
+  cases: {
+    finance: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&h=600&fit=crop",
+    health: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=600&fit=crop",
+    consumer: "https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?w=800&h=600&fit=crop",
+    crypto: "https://images.unsplash.com/photo-1621761190629-c796fb59a8d0?w=800&h=600&fit=crop",
+    retail: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&h=600&fit=crop",
+    edtech: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&h=600&fit=crop",
+    hr: "https://images.unsplash.com/photo-1521737711862-ea3e973327c1?w=800&h=600&fit=crop",
+    saas: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&h=600&fit=crop",
+    construction: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800&h=600&fit=crop",
+    entertainment: "https://images.unsplash.com/photo-1501612780320-2740b330c1e0?w=800&h=600&fit=crop",
+    legal: "https://images.unsplash.com/photo-1589829545855-d5d63d651e9c?w=800&h=600&fit=crop",
+    gaming: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&h=600&fit=crop",
+    consulting: "https://images.unsplash.com/photo-1556761175-b413da4b9942?w=800&h=600&fit=crop",
+    energy: "https://images.unsplash.com/photo-1473341304170-971d96215f7a?w=800&h=600&fit=crop",
+  },
+  articles: {
+    development: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=500&fit=crop",
+    scaling: "https://images.unsplash.com/photo-1553877522-43269d4ea984?w=800&h=500&fit=crop",
+    foodTech: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800&h=500&fit=crop",
+    integration: "https://images.unsplash.com/photo-1551434678-e076c223a692?w=800&h=500&fit=crop",
+    design: "https://images.unsplash.com/photo-1558655146-d09347e92766?w=800&h=500&fit=crop",
+    mobile: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=800&h=500&fit=crop",
+    estimate: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&h=500&fit=crop",
+  },
+} as const;

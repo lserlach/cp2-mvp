@@ -1,0 +1,181 @@
+/* Shared MakeDiff app surface — aligned with public proposal */
+.app-shell {
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+
+/* Content cards: white + subtle blue border, no shadow */
+.app-shell .app-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-custom);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+
+.app-shell .app-card.base-blue-card,
+.app-shell .app-card.base-blue-card:hover {
+  background: var(--base-blue);
+  border: none;
+  border-radius: 16px;
+}
+
+.app-shell .app-card.bonus-stat-card-total,
+.app-shell .app-card.bonus-stat-card-total:hover {
+  background: var(--gradient-button);
+  border: none;
+  border-radius: 16px;
+}
+
+/* Section panels: white, no border */
+.app-shell .app-panel {
+  background: var(--bg-surface);
+  border: none;
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+
+.app-shell .app-panel.tasks-panel {
+  background: var(--bg-surface);
+  border: none;
+}
+
+.app-shell .tasks-panel .task-card-shell {
+  padding: 2px 8px;
+}
+
+.app-shell .app-panel-header {
+  padding: 1rem 1.25rem;
+  background: var(--bg-surface);
+}
+
+.app-shell .app-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-custom);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+.app-shell .app-item.border-0 {
+  border: none;
+}
+
+.app-shell .app-item.app-item-elevated {
+  border: none;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+}
+
+.app-shell .app-divider-soft {
+  height: 1px;
+  background: var(--border-custom);
+  box-shadow: none;
+}
+
+/* Floating surfaces inside the app — border only, no shadow */
+.app-floating-surface {
+  border: 1px solid var(--border-custom);
+  box-shadow: none;
+}
+
+/* Form fields — default on gray / tinted backgrounds */
+.app-field {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-custom);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-field:focus-visible,
+.app-field:focus-within {
+  border-color: rgba(1, 108, 243, 0.4);
+  outline: none;
+  box-shadow: none;
+}
+
+.app-field[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+/* Soft blue fill, no border — fields on white surfaces (incl. portaled dialogs) */
+:is(.bg-white, .app-surface-white, .app-panel, [data-slot="dialog-content"], [data-slot="card"], [data-slot="alert-dialog-content"])
+  :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]) {
+  background: var(--base-blue);
+  border: none;
+}
+
+:is(.bg-white, .app-surface-white, .app-panel, [data-slot="dialog-content"], [data-slot="card"], [data-slot="alert-dialog-content"])
+  :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]):focus-visible,
+:is(.bg-white, .app-surface-white, .app-panel, [data-slot="dialog-content"], [data-slot="card"], [data-slot="alert-dialog-content"])
+  :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]):focus-within {
+  background: var(--accent-light);
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+:is(.bg-white, .app-surface-white, .app-panel, [data-slot="dialog-content"], [data-slot="card"], [data-slot="alert-dialog-content"])
+  :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"])[aria-invalid="true"] {
+  background: color-mix(in srgb, var(--error) 10%, var(--base-blue));
+  border: none;
+}
+
+/* Nested tinted blocks — white fields for contrast */
+.app-surface-tinted :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]) {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-custom);
+}
+
+.app-surface-tinted :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]):focus-visible,
+.app-surface-tinted :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]):focus-within {
+  border-color: rgba(1, 108, 243, 0.4);
+  background: var(--bg-surface);
+  outline: none;
+  box-shadow: none;
+}
+
+/* Blue surface — fields without border on base-blue background */
+.app-surface-blue {
+  background: var(--base-blue);
+  border: none;
+}
+
+.app-surface-blue :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]) {
+  background: var(--bg-surface);
+  border: none;
+}
+
+.app-surface-blue :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]):focus-visible,
+.app-surface-blue :is(.app-field, [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]):focus-within {
+  background: var(--accent-light);
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.deal-detail-page .app-card {
+  border: none;
+}
+
+.deal-detail-page .app-card:hover {
+  border: none;
+}
+
+.deal-detail-page [data-slot="card"] {
+  border: none;
+}
+
+/* Backward compat */
+.app-shell .app-surface {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-custom);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+
+.app-shell .app-surface-flat {
+  background: var(--accent-light);
+  border: none;
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}

@@ -1,0 +1,191 @@
+/* Published commercial proposal — uses shared app tokens */
+.public-proposal {
+  --cp-bg: var(--bg-app);
+  --cp-surface: var(--bg-surface);
+  --cp-text: var(--text-primary);
+  --cp-text-secondary: rgba(17, 36, 62, 0.8);
+  --cp-text-muted: var(--text-muted);
+  --cp-blue: var(--accent-blue);
+  --cp-blue-hover: var(--accent-blue-hover);
+  --cp-blue-light: var(--accent-light);
+  --cp-border-blue: var(--border-custom);
+  --cp-gradient-hero: var(--gradient-hero);
+  --cp-gradient-button: var(--gradient-button);
+  --cp-shadow-soft: var(--shadow-soft);
+  --cp-shadow-card: 0 0 3px rgba(1, 108, 243, 0.06);
+  --cp-shadow-button: var(--shadow-button);
+  --cp-radius-hero: 40px;
+  --cp-radius-card: var(--radius-card);
+  --cp-radius-pill: 15px;
+  --cp-radius-button: var(--radius-control);
+  --cp-radius-summary: 32px;
+  --cp-content-max-width: 1200px;
+  --cp-font-body: 16px;
+  --cp-line-body: 1.55;
+  --cp-heading-base: clamp(2rem, 3.5vw, 2.75rem);
+  --cp-heading-sm: clamp(1.625rem, 3vw, 2.125rem);
+  --cp-heading-cover: clamp(2.5rem, 5.5vw, 4rem);
+  --cp-heading-stat: clamp(1.75rem, 2.5vw, 2rem);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--cp-font-body);
+  line-height: var(--cp-line-body);
+  background: var(--cp-bg);
+  color: var(--cp-text);
+  overflow-x: clip;
+}
+
+.public-proposal .cp-heading-base {
+  font-size: var(--cp-heading-base);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  color: var(--cp-text);
+}
+
+.public-proposal .cp-heading-sm {
+  font-size: var(--cp-heading-sm);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--cp-text);
+}
+
+.public-proposal .cp-text-content {
+  width: 80%;
+  max-width: 80%;
+}
+
+.public-proposal .cp-text-body {
+  font-size: var(--cp-font-body);
+  line-height: var(--cp-line-body);
+  letter-spacing: -0.02em;
+}
+
+.public-proposal .cp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: none;
+  border-radius: var(--cp-radius-button);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.public-proposal .cp-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.public-proposal .cp-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.public-proposal .cp-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.public-proposal .cp-btn-primary {
+  background: var(--cp-gradient-button);
+  color: #fcfdff;
+  padding: 16px 24px;
+  box-shadow: var(--cp-shadow-button);
+}
+
+.public-proposal .cp-btn-white {
+  background: #ffffff;
+  color: var(--cp-blue);
+  padding: 15px 20px;
+  box-shadow: var(--cp-shadow-soft);
+}
+
+.public-proposal .cp-btn-light {
+  background: var(--cp-blue-light);
+  color: var(--cp-blue);
+  padding: 15px 20px;
+}
+
+.public-proposal .cp-btn-ghost-blue {
+  background: rgba(239, 246, 254, 0.32);
+  color: #ffffff;
+  padding: 15px 20px;
+}
+
+.public-proposal .cp-btn-ghost-white {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  padding: 15px 20px;
+}
+
+.public-proposal .cp-btn-ghost-white:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.public-proposal .cp-card {
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border-blue);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-card);
+}
+
+.public-proposal .cp-card-flat {
+  background: var(--cp-blue-light);
+  border: none;
+  border-radius: var(--cp-radius-summary);
+  box-shadow: none;
+}
+
+.public-proposal-shell {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--cp-content-max-width);
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+.public-proposal-blocks > * + * {
+  margin-top: 4rem;
+}
+
+.public-proposal-blocks > section[data-block-type="cover"] + * {
+  margin-top: 2rem;
+}
+
+@media (min-width: 768px) {
+  .public-proposal-blocks > * + * {
+    margin-top: 5rem;
+  }
+
+  .public-proposal-blocks > section[data-block-type="cover"] + * {
+    margin-top: 2.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .public-proposal-shell {
+    padding-inline: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .public-proposal-shell {
+    padding-inline: 48px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .public-proposal-shell {
+    padding-inline: 64px;
+  }
+}
+
+@media print {
+  .public-proposal-shell {
+    max-width: none;
+    padding-inline: 0;
+  }
+}

@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MakeDiff Sales Hub
 
-## Getting Started
+Внутренний прототип для продаж: управление сделками, подготовка коммерческих предложений (КП), AI-ассистент и публичные страницы предложений для клиентов.
 
-First, run the development server:
+## О продукте
+
+Sales Hub объединяет CRM-сценарии MakeDifference в одном интерфейсе:
+
+- **Сделки** — список лидов из AmoCRM, статусы, переписка, задачи
+- **Коммерческие предложения** — мастер создания, редактор блоков, публикация по ссылке
+- **Публичные КП** — презентационная страница без сайдбара, аналитика просмотров, PDF
+- **AI-ассистент** — ответы клиентам, анализ звонков, подсказки по КП
+- **Библиотека** — сотрудники, этапы, шаблоны, графики оплаты, кейсы, контент-блоки
+- **Настройки** — данные компании, домен КП, сброс демо-данных
+
+Данные хранятся локально в браузере (Zustand + localStorage). Это прототип, не production backend.
+
+## Маршруты
+
+| Маршрут | Описание |
+|---------|----------|
+| `/dashboard` | Главная: метрики, задачи, сделки, активность |
+| `/deals` | Список сделок с фильтрами |
+| `/proposals` | Список КП: статистика, фильтры, дублирование, PDF, ссылка |
+| `/proposals/new` | Мастер создания КП |
+| `/proposals/[id]/edit` | Редактор КП |
+| `/[slug]` | Публичная страница КП (без сайдбара) |
+| `/assistant` | AI-ассистент |
+| `/calls` | Звонки и транскрипты |
+| `/library` | Справочники для сборки КП |
+| `/settings` | Интеграции, компания, настройки КП, сброс прототипа |
+
+## Команды
 
 ```bash
+# Установка зависимостей
+npm install
+
+# Режим разработки (http://localhost:3000)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
+# Production-сборка
+npm run build
+
+# Запуск production-сервера
+npm start
+
+# Линтер
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Стек
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Next.js 16** (App Router)
+- **React 19**, **TypeScript**
+- **Zustand** — клиентское состояние
+- **shadcn/ui** + **Phosphor Icons**
+- **Tailwind CSS 4**
+- **html2canvas + jsPDF** — экспорт PDF
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Демо-ссылки на КП
 
-## Learn More
+После запуска доступны публичные страницы seed-данных, например:
 
-To learn more about Next.js, take a look at the following resources:
+- `/technoprom-b2b-cabinet`
+- `/medservice-clinic`
+- `/stroygroup-portal`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Домен публичных ссылок настраивается в **Настройки → Настройки КП** (по умолчанию `cp.makediff.dev`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Структура stores
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Store | Назначение |
+|-------|------------|
+| `useDealsStore` | Сделки, сообщения, активность |
+| `useProposalsStore` | КП, блоки, аналитика просмотров |
+| `useLibraryStore` | Справочники библиотеки |
+| `useSettingsStore` | Компания, настройки КП, сброс данных |

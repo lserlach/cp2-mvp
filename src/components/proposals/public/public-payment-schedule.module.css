@@ -1,0 +1,615 @@
+.card {
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border-blue);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-card);
+}
+
+.startDateCard {
+  padding: 28px 32px;
+  background: var(--cp-blue-light);
+  border: none;
+  border-radius: var(--cp-radius-summary);
+  box-shadow: none;
+}
+
+.startDateHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px 24px;
+}
+
+.viewToggle {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(252, 253, 255, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(1, 108, 243, 0.1);
+}
+
+.viewButton {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cp-text-secondary);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.viewButton:hover {
+  color: var(--cp-blue);
+}
+
+.viewButtonActive {
+  background: var(--cp-blue);
+  color: #fcfdff;
+  box-shadow: 0 4px 14px rgba(1, 108, 243, 0.18);
+}
+
+.viewPanel {
+  animation: paymentViewIn 0.38s ease;
+}
+
+@keyframes paymentViewIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewPanel {
+    animation: none;
+  }
+
+  .weekCalendarDayActive {
+    animation: none;
+  }
+
+  .hTimelineStageBar,
+  .hTimelinePaymentMarker {
+    animation: none;
+  }
+}
+
+.hTimelineViewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid rgba(1, 108, 243, 0.1);
+  border-radius: var(--cp-radius-card);
+  background: #ffffff;
+  box-shadow: var(--cp-shadow-card);
+  scrollbar-width: thin;
+}
+
+.hTimelineSummary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid rgba(17, 36, 62, 0.06);
+  background: #ffffff;
+}
+
+.hTimelineLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+}
+
+.hTimelineSummaryStat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: auto;
+  text-align: right;
+}
+
+.hTimelineSummaryLabel {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(17, 36, 62, 0.48);
+}
+
+.hTimelineSummaryValue {
+  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--cp-blue);
+}
+
+.hTimelineScroll {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 20px;
+}
+
+.hTimelineDateStrip {
+  display: flex;
+  flex-shrink: 0;
+  height: 36px;
+  border-bottom: 1px solid rgba(17, 36, 62, 0.06);
+}
+
+.hTimelineDateCell {
+  position: relative;
+  flex-shrink: 0;
+  height: 100%;
+  border-right: 1px solid rgba(17, 36, 62, 0.05);
+}
+
+.hTimelineDateLabel {
+  position: absolute;
+  top: 10px;
+  left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: rgba(17, 36, 62, 0.42);
+  white-space: nowrap;
+}
+
+.hTimelineStages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 0 8px;
+}
+
+.hTimelineStageLane {
+  position: relative;
+  flex-shrink: 0;
+  min-height: 52px;
+}
+
+.hTimelineLegendStage,
+.hTimelineLegendPayment {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--cp-text-secondary);
+}
+
+.hTimelineLegendStage::before,
+.hTimelineLegendPayment::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.hTimelineLegendStage::before {
+  background: linear-gradient(90deg, #67a7f8 0%, #016cf3 100%);
+}
+
+.hTimelineLegendPayment::before {
+  background: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18);
+}
+
+.hTimelineWeekend {
+  background: rgba(17, 36, 62, 0.018);
+}
+
+.hTimelinePaymentLane {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-height: 112px;
+  margin-top: 8px;
+  padding: 16px 0 0;
+  border-top: 1px solid rgba(17, 36, 62, 0.06);
+}
+
+.hTimelinePaymentLaneLabel {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex-shrink: 0;
+  width: 108px;
+  padding: 8px 0 0 24px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--cp-text-secondary);
+  background: linear-gradient(90deg, #ffffff 75%, rgba(255, 255, 255, 0));
+}
+
+.hTimelinePaymentTrack {
+  position: relative;
+  flex-shrink: 0;
+  min-height: 96px;
+  background: rgba(99, 102, 241, 0.03);
+  border-radius: 14px;
+}
+
+.hTimelineGridLines {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.hTimelineGridLine {
+  flex-shrink: 0;
+  height: 100%;
+  border-right: 1px solid rgba(17, 36, 62, 0.05);
+}
+
+.hTimelineStageBar {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #67a7f8 0%, #016cf3 100%);
+  box-shadow: 0 4px 14px rgba(1, 108, 243, 0.16);
+  transform: translateY(-50%);
+  overflow: hidden;
+  animation: timelineBarIn 0.55s ease backwards;
+}
+
+.hTimelineStageBarTitle {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(252, 253, 255, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hTimelineStageBarMeta {
+  font-size: clamp(0.8125rem, 1.2vw, 1rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #fcfdff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hTimelinePaymentMarker {
+  position: absolute;
+  top: 18px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 180px;
+  transform: translateX(-50%);
+  animation: timelineMarkerIn 0.45s ease backwards;
+}
+
+.hTimelinePaymentPin {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #6366f1;
+  box-shadow:
+    0 0 0 4px rgba(99, 102, 241, 0.18),
+    0 4px 12px rgba(99, 102, 241, 0.28);
+}
+
+.hTimelinePaymentAmount {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #4f46e5;
+  white-space: nowrap;
+}
+
+.hTimelinePaymentBubble {
+  max-width: 180px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  font-size: 11px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: rgba(17, 36, 62, 0.78);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes timelineBarIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scaleX(0.55);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1);
+  }
+}
+
+@keyframes timelineMarkerIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.7);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+.timelineTotal {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  font-size: var(--cp-font-body);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--cp-blue);
+}
+
+.startDateLabel {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(17, 36, 62, 0.52);
+}
+
+.startDateMain {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.startDateContent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.startDateSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.startDateValue {
+  margin: 0;
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--cp-text);
+  text-transform: capitalize;
+}
+
+.weekCalendar {
+  display: flex;
+  flex-direction: column;
+}
+
+.weekCalendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 36px);
+  gap: 4px;
+  width: fit-content;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.weekCalendarCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.weekCalendarCellWeekend .weekCalendarWeekday,
+.weekCalendarCellWeekend .weekCalendarDay:not(.weekCalendarDayActive) {
+  color: rgba(17, 36, 62, 0.38);
+}
+
+.weekCalendarWeekday {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgba(17, 36, 62, 0.45);
+}
+
+.weekCalendarDay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: rgba(17, 36, 62, 0.78);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.weekCalendarDayActive {
+  color: #fcfdff;
+  background: var(--cp-blue);
+  box-shadow: none;
+  animation: weekDayPop 0.45s ease;
+}
+
+@keyframes weekDayPop {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.startDateRelative {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--cp-blue);
+  background: rgba(252, 253, 255, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(1, 108, 243, 0.12);
+  white-space: nowrap;
+}
+
+.formatNote {
+  margin: 0;
+  font-size: var(--cp-font-body);
+  line-height: 1.4;
+  color: var(--cp-text-secondary);
+}
+
+.table {
+  overflow: hidden;
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border-blue);
+  border-radius: var(--cp-radius-card);
+  box-shadow: var(--cp-shadow-card);
+}
+
+.tableHeader {
+  display: grid;
+  grid-template-columns: 140px 1fr 140px;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--cp-blue-light);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cp-text-secondary);
+}
+
+.tableRow {
+  display: grid;
+  grid-template-columns: 140px 1fr 140px;
+  gap: 16px;
+  padding: 18px 24px;
+  border-top: 1px solid var(--cp-border-blue);
+  font-size: var(--cp-font-body);
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+
+.tableRowDate {
+  font-weight: 500;
+  color: var(--cp-text);
+}
+
+.tableRowLabel {
+  color: var(--cp-text-secondary);
+}
+
+.tableRowAmount {
+  text-align: right;
+  font-weight: 500;
+  color: var(--cp-text);
+}
+
+.totalRow {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+  font-size: var(--cp-font-body);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--cp-blue);
+}
+
+@media (max-width: 640px) {
+  .weekCalendarGrid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+    max-width: 280px;
+    padding: 0;
+  }
+
+  .weekCalendarDay {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .weekCalendarWeekday {
+    font-size: 11px;
+  }
+
+  .startDateContent {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tableHeader,
+  .tableRow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .tableRowAmount {
+    text-align: left;
+  }
+}
