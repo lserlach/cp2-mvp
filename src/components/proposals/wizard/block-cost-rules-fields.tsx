@@ -1,19 +1,18 @@
 "use client";
 
 import type { StageCostCalcMode, StageCostPrecision } from "@/lib/proposals/stage-pricing";
+import { STAGE_FIELD_HINTS, WIZARD_FIELD_HINTS } from "@/lib/library/form-field-hints";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { BlockDiscountFields } from "./block-discount-fields";
 import { StageCostPrecisionToggle } from "./stage-cost-precision-toggle";
 
 interface BlockDiscountConfig {
-  enabled: boolean;
   type: "percent" | "fixed";
   value: number;
   discountAmount: number;
   subtotal: number;
-  onEnabledChange: (enabled: boolean) => void;
   onTypeChange: (type: "percent" | "fixed") => void;
   onValueChange: (value: number) => void;
 }
@@ -52,8 +51,7 @@ export function BlockCostRulesFields({
               onCheckedChange={(checked) => onCostCalcModeChange(checked ? "hourly" : "custom")}
             />
           </div>
-          <div>
-            <Label className="text-xs">Ставка, ₽/час</Label>
+          <FormField label="Ставка, ₽/час" hint={STAGE_FIELD_HINTS.hourlyRate}>
             <Input
               type="number"
               min={0}
@@ -61,9 +59,8 @@ export function BlockCostRulesFields({
               value={hourlyRate}
               disabled={stageCostCalcMode !== "hourly"}
               onChange={(e) => onHourlyRateChange(Number(e.target.value) || 0)}
-              className="mt-1"
             />
-          </div>
+          </FormField>
         </div>
         {discount ? (
           <BlockDiscountFields {...discount} />

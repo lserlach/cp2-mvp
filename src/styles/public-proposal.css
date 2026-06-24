@@ -34,6 +34,15 @@
   overflow-x: clip;
 }
 
+.public-proposal-widget-root {
+  --cp-text: var(--text-primary);
+  --cp-text-secondary: rgba(17, 36, 62, 0.8);
+  --cp-blue: var(--accent-blue);
+  --cp-blue-light: var(--accent-light);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  color: var(--cp-text);
+}
+
 .public-proposal .cp-heading-base {
   font-size: var(--cp-heading-base);
   font-weight: 500;

@@ -4,7 +4,7 @@ import type { Proposal, ProposalBlock, ProposalStage } from "@/types";
 import { seedProposals } from "@/data/seed";
 import { STORAGE_KEYS, generateId } from "@/lib/store-utils";
 import { sumStageDays } from "@/lib/proposals/stage-pricing";
-import { slugify } from "@/lib/format";
+import { generateUniqueDefaultSlug } from "@/lib/proposals/default-slug";
 
 interface ProposalsState {
   proposals: Proposal[];
@@ -12,7 +12,7 @@ interface ProposalsState {
   getProposal: (id: string) => Proposal | undefined;
   getProposalBySlug: (slug: string) => Proposal | undefined;
   getProposalByDeal: (dealId: string) => Proposal | undefined;
-  createProposal: (data: Partial<Proposal> & { title: string; clientName: string }) => string;
+  createProposal: (data: Partial<Proposal> & { title: string; clientName: string; defaultSlugPrefix?: string }) => string;
   updateProposal: (id: string, data: Partial<Proposal>) => void;
   updateBlocks: (id: string, blocks: ProposalBlock[]) => void;
   updateStages: (id: string, stages: ProposalStage[]) => void;
@@ -33,15 +33,16 @@ export const useProposalsStore = create<ProposalsState>()(
       getProposalByDeal: (dealId) => get().proposals.find((p) => p.dealId === dealId),
       createProposal: (data) => {
         const id = generateId("prop");
+        const existingSlugs = get().proposals.map((proposal) => proposal.slug);
         const proposal: Proposal = {
           id,
           dealId: data.dealId,
           title: data.title,
           clientName: data.clientName,
           type: data.type ?? "design_development",
-          status: "draft",
+          status: data.status ?? "draft",
           workFormat: data.workFormat ?? "exact_estimate",
-          slug: slugify(data.title),
+          slug: data.slug?.trim() || generateUniqueDefaultSlug(existingSlugs, data.defaultSlugPrefix),
           totalCost: data.totalCost ?? 0,
           subtotalCost: data.subtotalCost,
           discount: data.discount ?? null,
@@ -53,12 +54,16 @@ export const useProposalsStore = create<ProposalsState>()(
           teamIds: data.teamIds ?? [],
           caseIds: data.caseIds ?? [],
           paymentScheduleId: data.paymentScheduleId,
+          paymentScheduleFormat: data.paymentScheduleFormat,
+          workStartDate: data.workStartDate,
+          amoUrl: data.amoUrl,
           responsible: data.responsible ?? "Пётр Шпис",
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           analytics: { views: 0, totalViewTimeSeconds: 0, pdfDownloaded: false, events: [] },
           wizardCompletedSteps: data.wizardCompletedSteps ?? [],
           analysisFacts: data.analysisFacts,
+          publishedAt: data.publishedAt,
         };
         set((s) => ({ proposals: [proposal, ...s.proposals], lastSavedAt: new Date().toISOString() }));
         return id;
@@ -98,7 +103,7 @@ export const useProposalsStore = create<ProposalsState>()(
           ...original,
           id: newId,
           title: `${original.title} (копия)`,
-          slug: slugify(`${original.title}-copy-${Date.now()}`),
+          slug: generateUniqueDefaultSlug(get().proposals.map((proposal) => proposal.slug)),
           status: "draft",
           publishedAt: undefined,
           analytics: { views: 0, totalViewTimeSeconds: 0, pdfDownloaded: false, events: [] },

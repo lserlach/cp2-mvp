@@ -7,18 +7,26 @@ import type {
   PaymentSchedule,
   CaseStudy,
   ContentBlock,
+  ContentCard,
+  LibraryMediaAsset,
 } from "@/types";
 import {
   seedEmployees,
   seedStages,
   seedTemplates,
-  seedPaymentSchedules,
   seedCases,
   seedContentBlocks,
+  seedContentCards,
+  seedMediaAssets,
 } from "@/data/seed";
 import { LIBRARY_SEED_VERSION } from "@/data/seed/library-version";
 import { mergeEmployeesWithSeed } from "@/lib/library/merge-employees";
 import { mergeTemplatesWithSeed } from "@/lib/library/merge-templates";
+import {
+  defaultPaymentSchedules,
+  filterDefaultPaymentSchedules,
+  isDefaultPaymentScheduleId,
+} from "@/lib/library/payment-schedules";
 import { normalizeServiceTemplate } from "@/lib/proposals/service-template";
 import { STORAGE_KEYS, generateId } from "@/lib/store-utils";
 
@@ -30,6 +38,8 @@ interface LibraryState {
   paymentSchedules: PaymentSchedule[];
   cases: CaseStudy[];
   contentBlocks: ContentBlock[];
+  contentCards: ContentCard[];
+  mediaAssets: LibraryMediaAsset[];
   addEmployee: (e: Omit<Employee, "id">) => void;
   updateEmployee: (id: string, data: Partial<Employee>) => void;
   deleteEmployee: (id: string) => void;
@@ -45,6 +55,12 @@ interface LibraryState {
   addContentBlock: (b: Omit<ContentBlock, "id">) => void;
   updateContentBlock: (id: string, data: Partial<ContentBlock>) => void;
   deleteContentBlock: (id: string) => void;
+  addContentCard: (c: Omit<ContentCard, "id">) => void;
+  updateContentCard: (id: string, data: Partial<ContentCard>) => void;
+  deleteContentCard: (id: string) => void;
+  addMediaAsset: (asset: Omit<LibraryMediaAsset, "id" | "createdAt">) => LibraryMediaAsset;
+  updateMediaAsset: (id: string, data: Partial<Omit<LibraryMediaAsset, "id">>) => void;
+  deleteMediaAsset: (id: string) => void;
   addTemplate: (t: Omit<ServiceTemplate, "id">) => void;
   updateTemplate: (id: string, data: Partial<ServiceTemplate>) => void;
   deleteTemplate: (id: string) => void;
@@ -58,9 +74,11 @@ export const useLibraryStore = create<LibraryState>()(
       employees: seedEmployees,
       stages: seedStages,
       templates: seedTemplates,
-      paymentSchedules: seedPaymentSchedules,
+      paymentSchedules: defaultPaymentSchedules,
       cases: seedCases,
       contentBlocks: seedContentBlocks,
+      contentCards: seedContentCards,
+      mediaAssets: seedMediaAssets,
       addEmployee: (e) =>
         set((s) => ({ employees: [...s.employees, { ...e, id: generateId("emp"), active: true }] })),
       updateEmployee: (id, data) =>
@@ -79,14 +97,23 @@ export const useLibraryStore = create<LibraryState>()(
         set((s) => ({ cases: s.cases.map((c) => (c.id === id ? { ...c, ...data } : c)) })),
       deleteCase: (id) =>
         set((s) => ({ cases: s.cases.filter((c) => c.id !== id) })),
-      addPaymentSchedule: (p) =>
-        set((s) => ({ paymentSchedules: [...s.paymentSchedules, { ...p, id: generateId("pay") }] })),
+      addPaymentSchedule: () => {
+        /* Payment schedules are fixed defaults only */
+      },
       updatePaymentSchedule: (id, data) =>
         set((s) => ({
-          paymentSchedules: s.paymentSchedules.map((p) => (p.id === id ? { ...p, ...data } : p)),
+          paymentSchedules: filterDefaultPaymentSchedules(
+            s.paymentSchedules.map((p) => (p.id === id ? { ...p, ...data } : p))
+          ),
         })),
-      deletePaymentSchedule: (id) =>
-        set((s) => ({ paymentSchedules: s.paymentSchedules.filter((p) => p.id !== id) })),
+      deletePaymentSchedule: (id) => {
+        if (isDefaultPaymentScheduleId(id)) return;
+        set((s) => ({
+          paymentSchedules: filterDefaultPaymentSchedules(
+            s.paymentSchedules.filter((p) => p.id !== id)
+          ),
+        }));
+      },
       addContentBlock: (b) =>
         set((s) => ({ contentBlocks: [...s.contentBlocks, { ...b, id: generateId("block") }] })),
       updateContentBlock: (id, data) =>
@@ -95,6 +122,36 @@ export const useLibraryStore = create<LibraryState>()(
         })),
       deleteContentBlock: (id) =>
         set((s) => ({ contentBlocks: s.contentBlocks.filter((b) => b.id !== id) })),
+      addContentCard: (c) =>
+        set((s) => ({ contentCards: [...s.contentCards, { ...c, id: generateId("ccard") }] })),
+      updateContentCard: (id, data) =>
+        set((s) => ({
+          contentCards: s.contentCards.map((c) => (c.id === id ? { ...c, ...data } : c)),
+        })),
+      deleteContentCard: (id) =>
+        set((s) => ({
+          contentCards: s.contentCards.filter((c) => c.id !== id),
+          contentBlocks: s.contentBlocks.map((block) =>
+            block.cardIds?.includes(id)
+              ? { ...block, cardIds: block.cardIds.filter((cardId) => cardId !== id) }
+              : block
+          ),
+        })),
+      addMediaAsset: (asset) => {
+        const created: LibraryMediaAsset = {
+          ...asset,
+          id: generateId("media"),
+          createdAt: new Date().toISOString(),
+        };
+        set((s) => ({ mediaAssets: [...s.mediaAssets, created] }));
+        return created;
+      },
+      updateMediaAsset: (id, data) =>
+        set((s) => ({
+          mediaAssets: s.mediaAssets.map((asset) => (asset.id === id ? { ...asset, ...data } : asset)),
+        })),
+      deleteMediaAsset: (id) =>
+        set((s) => ({ mediaAssets: s.mediaAssets.filter((asset) => asset.id !== id) })),
       addTemplate: (t) =>
         set((s) => ({
           templates: [
@@ -118,15 +175,17 @@ export const useLibraryStore = create<LibraryState>()(
           employees: seedEmployees,
           stages: seedStages,
           templates: seedTemplates,
-          paymentSchedules: seedPaymentSchedules,
+          paymentSchedules: defaultPaymentSchedules,
           cases: seedCases,
           contentBlocks: seedContentBlocks,
+          contentCards: seedContentCards,
+          mediaAssets: seedMediaAssets,
         }),
     }),
     {
       name: STORAGE_KEYS.library,
       skipHydration: true,
-      version: 4,
+      version: 6,
       migrate: (persisted) => {
         const state = (persisted ?? {}) as Partial<LibraryState>;
 
@@ -137,6 +196,10 @@ export const useLibraryStore = create<LibraryState>()(
           templates: mergeTemplatesWithSeed(state.templates ?? [], seedTemplates),
           stages: seedStages,
           cases: seedCases,
+          paymentSchedules: defaultPaymentSchedules,
+          contentBlocks: state.contentBlocks ?? seedContentBlocks,
+          contentCards: state.contentCards ?? seedContentCards,
+          mediaAssets: state.mediaAssets ?? seedMediaAssets,
         };
       },
     }

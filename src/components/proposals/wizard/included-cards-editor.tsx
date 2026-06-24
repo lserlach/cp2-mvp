@@ -17,13 +17,14 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { IncludedCard, IncludedCardIcon } from "@/types";
-import { INCLUDED_CARD_ICON_OPTIONS, createEmptyIncludedCard } from "@/lib/proposals/included-content";
+import type { IncludedCard } from "@/types";
+import { createEmptyIncludedCard } from "@/lib/proposals/included-content";
+import { CONTENT_CARD_FIELD_HINTS } from "@/lib/library/form-field-hints";
+import { IncludedCardIconField } from "@/components/library/included-card-icon-field";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { DotsSixVertical, Plus, Trash } from "@phosphor-icons/react";
 
@@ -86,43 +87,31 @@ function SortableIncludedCard({
       </div>
 
       <div className="grid gap-3">
-        <div className="space-y-1.5">
-          <Label>Иконка</Label>
-          <Select
-            value={card.icon}
-            onValueChange={(value) => value && onUpdate({ ...card, icon: value as IncludedCardIcon })}
-          >
-            <SelectTrigger className="h-9">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {INCLUDED_CARD_ICON_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <FormField label="Иконка" hint={CONTENT_CARD_FIELD_HINTS.includedIcon}>
+          <IncludedCardIconField
+            mediaId={card.mediaId}
+            mediaSrc={card.mediaSrc}
+            onMediaChange={(mediaId, mediaSrc) => onUpdate({ ...card, mediaId, mediaSrc })}
+            onClear={() => onUpdate({ ...card, mediaId: undefined, mediaSrc: undefined })}
+          />
+        </FormField>
 
-        <div className="space-y-1.5">
-          <Label>Заголовок</Label>
+        <FormField label="Заголовок" hint={CONTENT_CARD_FIELD_HINTS.includedTitle}>
           <Input
             value={card.title}
             onChange={(event) => onUpdate({ ...card, title: event.target.value })}
             placeholder="Тестирование кода"
           />
-        </div>
+        </FormField>
 
-        <div className="space-y-1.5">
-          <Label>Описание</Label>
+        <FormField label="Описание" hint={CONTENT_CARD_FIELD_HINTS.includedDescription}>
           <Textarea
             value={card.description}
             onChange={(event) => onUpdate({ ...card, description: event.target.value })}
             placeholder="Кратко опишите, что входит в эту позицию"
             rows={3}
           />
-        </div>
+        </FormField>
       </div>
     </div>
   );

@@ -6,6 +6,9 @@ export const AWARD_CARD_ICON_OPTIONS: Array<{ value: AwardCardIcon; label: strin
   { value: "rank", label: "Рейтинг" },
 ];
 
+export const DEFAULT_AWARDS_SUBTITLE =
+  "Признание профессионального сообщества и независимых рейтингов";
+
 const ICON_CYCLE: AwardCardIcon[] = ["lightning", "rank"];
 
 export const DEFAULT_AWARD_CARDS: AwardCard[] = [
@@ -14,12 +17,14 @@ export const DEFAULT_AWARD_CARDS: AwardCard[] = [
     icon: "lightning",
     title: "Фриланс-команда года",
     description: "1 место в премии «Золотое копьё»",
+    year: 2024,
   },
   {
     id: "award-default-2",
     icon: "lightning",
     title: "1 место",
     description: "в премии «Золотое копьё»\nв номинации «Образование»",
+    year: 2023,
   },
   {
     id: "award-default-3",
@@ -80,15 +85,30 @@ function normalizeCard(raw: unknown, index: number): AwardCard | null {
 
   if (!title && !description) return null;
 
+  const yearRaw = card.year;
+  const year =
+    typeof yearRaw === "number" && Number.isFinite(yearRaw) && yearRaw > 0
+      ? Math.round(yearRaw)
+      : undefined;
+
   return {
     id: typeof card.id === "string" && card.id ? card.id : generateId("award"),
     icon,
     title,
     description,
+    ...(year ? { year } : {}),
   };
 }
 
-export function resolveAwardsContent(content?: Record<string, unknown> | null): { cards: AwardCard[] } {
+export function resolveAwardsSubtitle(content?: Record<string, unknown> | null): string {
+  const subtitle = typeof content?.subtitle === "string" ? content.subtitle.trim() : "";
+  return subtitle || DEFAULT_AWARDS_SUBTITLE;
+}
+
+export function resolveAwardsContent(
+  content?: Record<string, unknown> | null
+): { cards: AwardCard[]; subtitle: string } {
+  const subtitle = resolveAwardsSubtitle(content);
   const cardsRaw = content?.cards;
 
   if (Array.isArray(cardsRaw) && cardsRaw.length > 0) {
@@ -97,7 +117,7 @@ export function resolveAwardsContent(content?: Record<string, unknown> | null): 
       .filter((card): card is AwardCard => card !== null);
 
     if (cards.length > 0) {
-      return { cards };
+      return { cards, subtitle };
     }
   }
 
@@ -105,15 +125,19 @@ export function resolveAwardsContent(content?: Record<string, unknown> | null): 
   if (Array.isArray(legacyItems) && legacyItems.length > 0) {
     const items = legacyItems.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
     if (items.length > 0) {
-      return { cards: migrateLegacyItems(items) };
+      return { cards: migrateLegacyItems(items), subtitle };
     }
   }
 
-  return { cards: DEFAULT_AWARD_CARDS.map((card) => ({ ...card, id: generateId("award") })) };
-}
-
-export function getDefaultAwardsBlockContent(): { cards: AwardCard[] } {
   return {
     cards: DEFAULT_AWARD_CARDS.map((card) => ({ ...card, id: generateId("award") })),
+    subtitle,
+  };
+}
+
+export function getDefaultAwardsBlockContent(): { cards: AwardCard[]; subtitle: string } {
+  return {
+    cards: DEFAULT_AWARD_CARDS.map((card) => ({ ...card, id: generateId("award") })),
+    subtitle: DEFAULT_AWARDS_SUBTITLE,
   };
 }

@@ -18,8 +18,8 @@ export function StageCostPrecisionToggle({ precision, onChange }: StageCostPreci
           <p className="text-sm font-medium text-[var(--text-primary)]">Точные сроки и стоимость</p>
           <p className="text-xs text-[var(--text-secondary)]">
             {isExact
-              ? "В КП будут указаны точные сроки и стоимость, а не приблизительные"
-              : "В КП будут указаны приблизительные сроки и стоимость"}
+              ? "В КП будут указаны точные сроки и стоимость, а не примерные"
+              : "В КП будут указаны примерные сроки и примерная стоимость"}
           </p>
         </div>
         <Switch

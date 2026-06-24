@@ -1,0 +1,16 @@
+<svg width="26" height="20" viewBox="0 0 26 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <clipPath id="award-lightning-bolt-clip">
+      <rect width="26" height="20" />
+    </clipPath>
+    <linearGradient id="award-lightning-bolt-gradient" x1="-2.89453" y1="10.2805" x2="41.0937" y2="10.8712" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#67A7F8"/>
+      <stop offset="1" stop-color="#016CF3"/>
+    </linearGradient>
+  </defs>
+  <path
+    clip-path="url(#award-lightning-bolt-clip)"
+    d="M21.4916 13.5936L0.566063 19.5723C0.0645669 19.7156 -0.228089 19.0244 0.22381 18.764L10.1496 13.0441L6.73536 10.8174C6.09287 10.3984 6.252 9.41609 6.99392 9.22134L22.7515 5.08498L20.5031 3.73597C20.1461 3.52178 20.256 2.97795 20.6681 2.91908L41.1016 0L29.2892 8.01554C28.9806 8.225 28.5593 8.13208 28.3673 7.8122C28.1926 7.5209 28.2717 7.14414 28.5489 6.94778L33.3636 3.53738L18.7719 10.17L21.7141 11.9913C22.367 12.3955 22.2299 13.3826 21.4916 13.5936Z"
+    fill="url(#award-lightning-bolt-gradient)"
+  />
+</svg>

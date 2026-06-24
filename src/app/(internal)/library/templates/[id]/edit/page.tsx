@@ -29,6 +29,8 @@ export default function EditTemplatePage() {
           stages: library.stages,
           employees: library.employees,
           contentBlocks: library.contentBlocks,
+          contentCards: library.contentCards,
+          mediaAssets: library.mediaAssets,
         }),
         editingTemplateId: normalized.id,
       });
@@ -39,9 +41,9 @@ export default function EditTemplatePage() {
     return (
       <div className="space-y-4">
         <p className="text-sm text-[var(--text-secondary)]">Шаблон не найден</p>
-        <Button variant="outline" onClick={() => router.push("/library")}>
+        <Button variant="outline" onClick={() => router.push("/library/templates")}>
           <ArrowLeft className="size-4" />
-          К библиотеке
+          К шаблонам
         </Button>
       </div>
     );
@@ -54,9 +56,9 @@ export default function EditTemplatePage() {
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">Редактирование шаблона</h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{template.name}</p>
         </div>
-        <Button variant="outline" onClick={() => router.push("/library")}>
+        <Button variant="outline" onClick={() => router.push("/library/templates")}>
           <ArrowLeft className="size-4" />
-          К библиотеке
+          К шаблонам
         </Button>
       </div>
       <TemplateWizard />

@@ -23,7 +23,7 @@ export default function NewTemplatePage() {
             Настройте шаблон так же, как при ручном создании КП
           </p>
         </div>
-        <Button variant="outline" onClick={() => router.push("/library")}>
+        <Button variant="outline" onClick={() => router.push("/library/templates")}>
           <ArrowLeft className="size-4" />
           К библиотеке
         </Button>

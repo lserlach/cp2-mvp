@@ -1,7 +1,6 @@
 import { testPublicProposal } from "./test-public-proposal";
 import type {
   LibraryStage,
-  PaymentSchedule,
   ContentBlock,
   DealSummary,
   MissingInfoItem,
@@ -14,12 +13,29 @@ import { getTeamIdsForProposalType } from "@/lib/proposals/team-templates";
 import { getDefaultIncludedBlockContent } from "@/lib/proposals/included-content";
 import { getDefaultWhyUsBlockContent } from "@/lib/proposals/why-us-content";
 import { getDefaultAwardsBlockContent } from "@/lib/proposals/awards-content";
+import { getDefaultContactsBlockContent } from "@/lib/proposals/contacts-content";
+import { getDefaultSpecialOfferBlockContent } from "@/lib/proposals/special-offer-content";
+import { createTextVariantContentFromMarkdown } from "@/lib/library/content-text-variant";
+import {
+  ARTICLES_DESIGN_CARD_IDS,
+  ARTICLES_DEV_CARD_IDS,
+  AWARDS_FULL_CARD_IDS,
+  AWARDS_SHORT_CARD_IDS,
+  CONTACT_MAIN_CARD_IDS,
+  CONTACT_SALES_CARD_IDS,
+  INCLUDED_FULL_CARD_IDS,
+  INCLUDED_MIN_CARD_IDS,
+  WHY_US_ENTERPRISE_CARD_IDS,
+  WHY_US_STANDARD_CARD_IDS,
+} from "./content-cards";
 import { seedCases } from "./cases";
 import { seedTemplates } from "./templates";
+import { seedPaymentSchedules } from "./payment-schedules";
 import { TEAM_PHOTOS } from "@/lib/proposals/team-photos";
 import { UNSPLASH } from "./unsplash-images";
 
 export { seedCases, seedTemplates };
+export { seedContentCards } from "./content-cards";
 
 export const seedEmployees = [
   {
@@ -157,45 +173,175 @@ export const seedStages: LibraryStage[] = [
   },
 ];
 
-export const seedPaymentSchedules: PaymentSchedule[] = [
-  {
-    id: "pay-1",
-    name: "50/50 по этапам",
-    description: "50% предоплата за этап + 50% постоплата за этап",
-    items: [
-      { percent: 50, moment: "Предоплата за этап", conditions: "Перед началом этапа" },
-      { percent: 50, moment: "Постоплата за этап", conditions: "После завершения этапа" },
-    ],
-  },
-  {
-    id: "pay-4",
-    name: "Индивидуальный",
-    description: "График с датами, суммами и этапами задаётся вручную",
-    items: [{ percent: 100, moment: "По договорённости", conditions: "Индивидуальная таблица платежей" }],
-  },
-];
-
 export const seedContentBlocks: ContentBlock[] = [
-  { id: "block-1", name: "Почему MakeDifference", type: "why-us", description: "Преимущества работы с нами", defaultContent: getDefaultWhyUsBlockContent() },
-  { id: "block-9", name: "Награды и достижения", type: "awards", description: "Награды и рейтинги агентства", defaultContent: { cards: [
-    { id: "award-seed-1", icon: "lightning", title: "Фриланс-команда года", description: "1 место в премии «Золотое копьё»" },
-    { id: "award-seed-2", icon: "lightning", title: "1 место", description: "в премии «Золотое копьё»\nв номинации «Образование»" },
-    { id: "award-seed-3", icon: "rank", title: "ТОП-1", description: "В рейтинге веб-разработчиков\nfreelance.ru" },
-    { id: "award-seed-4", icon: "rank", title: "ТОП-1", description: "В общем рейтинге\nfreelance.ru" },
-  ] } },
-  { id: "block-10", name: "Наши статьи", type: "articles", description: "Полезные материалы и экспертные статьи", defaultContent: { articles: [{ title: "Design-first: как мы проектируем цифровые продукты", url: "https://makedifference.ru/blog/design-first", description: "Почему UX и прототипы идут раньше разработки", imageUrl: UNSPLASH.articles.design }] } },
-  { id: "block-2", name: "Работа по договору", type: "text", description: "Юридические гарантии", defaultContent: { text: "Работаем по официальному договору с фиксированной стоимостью этапов." } },
-  { id: "block-3", name: "Гарантия", type: "guarantees", description: "Гарантийный период", defaultContent: { period: "3 месяца", text: "Бесплатное исправление багов в течение гарантийного периода." } },
-  { id: "block-4", name: "Личный менеджер", type: "benefits", description: "Персональный менеджер проекта", defaultContent: { items: ["Единая точка контакта", "Еженедельные статусы"] } },
-  { id: "block-5", name: "Ежедневные отчёты", type: "text", description: "Прозрачность процесса", defaultContent: { text: "Ежедневные отчёты о прогрессе в удобном формате." } },
-  { id: "block-6", name: "Поэтапное согласование", type: "benefits", description: "Контроль на каждом этапе", defaultContent: { items: ["Согласование перед следующим этапом", "Без сюрпризов в конце"] } },
-  { id: "block-7", name: "Контакты", type: "contacts", description: "Контактная информация", defaultContent: { email: "hello@makedifference.ru", telegram: "@makediff", phone: "+7 901 078-92-93", max: "https://max.ru/u/f9LHodD0cOJfyaY261CqLdeBJWkTBrXZWNt8VR03SKvu-YN13dyobzdJuI4" } },
-  { id: "block-8", name: "Что включено в стоимость", type: "included", description: "Состав работ", defaultContent: { cards: [
-    { id: "inc-seed-1", icon: "code", title: "Тестирование кода", description: "Мы проводим ручное и автоматизированное тестирование на каждом этапе разработки, чтобы исключить критические ошибки до релиза." },
-    { id: "inc-seed-2", icon: "chart", title: "Отчёт о проделанной работе", description: "Еженедельные отчёты с описанием выполненных задач, статусом этапов и планом на следующую неделю — вы всегда в курсе прогресса." },
-    { id: "inc-seed-3", icon: "document", title: "Документация кода", description: "Полная техническая документация, README и комментарии в коде — чтобы ваша команда могла поддерживать продукт самостоятельно." },
-    { id: "inc-seed-4", icon: "shield", title: "Гарантия на разработку", description: "3 месяца бесплатной поддержки после сдачи проекта: исправление багов, консультации и мелкие доработки в рамках ТЗ." },
-  ] } },
+  {
+    id: "block-1",
+    name: "Стандартный",
+    type: "why-us",
+    description: "Ключевые преимущества агентства",
+    cardIds: WHY_US_STANDARD_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-1-enterprise",
+    name: "Для enterprise",
+    type: "why-us",
+    description: "Акцент на масштаб и процессы",
+    cardIds: WHY_US_ENTERPRISE_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-9",
+    name: "Полный список",
+    type: "awards",
+    description: "Все ключевые награды и рейтинги",
+    cardIds: AWARDS_FULL_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-9-short",
+    name: "ТОП-3",
+    type: "awards",
+    description: "Краткий блок с главными достижениями",
+    cardIds: AWARDS_SHORT_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-10",
+    name: "Design & product",
+    type: "articles",
+    description: "Материалы про UX и продукт",
+    cardIds: ARTICLES_DESIGN_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-10-dev",
+    name: "Разработка",
+    type: "articles",
+    description: "Статьи про запуск и оценку разработки",
+    cardIds: ARTICLES_DEV_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-2",
+    name: "Работа по договору",
+    type: "text",
+    description: "Юридические гарантии",
+    defaultContent: createTextVariantContentFromMarkdown(
+      "Работаем по официальному договору с фиксированной стоимостью этапов.",
+      "text-block-2"
+    ),
+  },
+  {
+    id: "block-5",
+    name: "Ежедневные отчёты",
+    type: "text",
+    description: "Прозрачность процесса",
+    defaultContent: createTextVariantContentFromMarkdown(
+      "Ежедневные отчёты о прогрессе в удобном формате.",
+      "text-block-5"
+    ),
+  },
+  {
+    id: "block-2-process",
+    name: "Design-first подход",
+    type: "text",
+    description: "Описание методологии",
+    defaultContent: createTextVariantContentFromMarkdown(
+      "Сначала проектируем UX и прототипы, согласовываем с вами — и только потом пишем код. Это снижает риск переделок и ускоряет запуск.",
+      "text-block-2-process"
+    ),
+  },
+  {
+    id: "block-7",
+    name: "Основные",
+    type: "contacts",
+    description: "Общие контакты агентства",
+    cardIds: CONTACT_MAIN_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-7-sales",
+    name: "Отдел продаж",
+    type: "contacts",
+    description: "Контакты для первичных запросов",
+    cardIds: CONTACT_SALES_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-8",
+    name: "Полный состав",
+    type: "included",
+    description: "Все работы, включённые в стоимость",
+    cardIds: INCLUDED_FULL_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-8-min",
+    name: "Базовый состав",
+    type: "included",
+    description: "Минимальный набор для небольших проектов",
+    cardIds: INCLUDED_MIN_CARD_IDS,
+    defaultContent: {},
+  },
+  {
+    id: "block-special-offer-settings",
+    name: "Условия спец. предложения",
+    type: "special-offer",
+    description: "Срок подписания и текст над списком подарков",
+    defaultContent: {
+      offerDeadlineDays: 14,
+      introText: "При подписании коммерческого предложения в течение 14 дней вы получаете:",
+    },
+  },
+  {
+    id: "team-combo-design",
+    name: "Дизайн",
+    type: "team",
+    description: "Команда для дизайн-проектов",
+    cardIds: getTeamIdsForProposalType("design"),
+    defaultContent: {},
+  },
+  {
+    id: "team-combo-design-dev",
+    name: "Дизайн + разработка",
+    type: "team",
+    description: "Полная команда для комплексных проектов",
+    cardIds: getTeamIdsForProposalType("design_development"),
+    defaultContent: {},
+  },
+  {
+    id: "team-combo-dev",
+    name: "Разработка",
+    type: "team",
+    description: "Команда для проектов разработки",
+    cardIds: getTeamIdsForProposalType("development"),
+    defaultContent: {},
+  },
+  {
+    id: "cases-combo-showcase",
+    name: "Витрина",
+    type: "cases",
+    description: "Ключевые кейсы для публичного КП",
+    cardIds: ["case-showchinese", "case-cryptolabs", "case-rumberg", "case-sk-group", "case-tia"],
+    defaultContent: {},
+  },
+  {
+    id: "cases-combo-b2b",
+    name: "B2B и enterprise",
+    type: "cases",
+    description: "Кейсы для корпоративных клиентов",
+    cardIds: ["case-rumberg", "case-norma-tek-energo"],
+    defaultContent: {},
+  },
+  {
+    id: "cases-combo-corporate",
+    name: "Корпоративные",
+    type: "cases",
+    description: "Сайты и сервисы для крупного бизнеса",
+    cardIds: ["case-sk-group"],
+    defaultContent: {},
+  },
 ];
 
 export const seedSummaries: DealSummary[] = [
@@ -259,22 +405,19 @@ function getDefaultBlockContent(type: string, title: string, clientName: string)
     case "pricing":
       return { totalCost: 3500000, totalDays: 90, totalWeeks: 18, stages: [] };
     case "payment":
-      return { scheduleId: "pay-3" };
+      return { scheduleId: "pay-1" };
     case "cases":
       return { caseIds: ["case-rumberg", "case-sk-group"] };
     case "contacts":
-      return {
-        email: "hello@makedifference.ru",
-        telegram: "@makediff",
-        phone: "+7 901 078-92-93",
-        max: "https://max.ru/u/f9LHodD0cOJfyaY261CqLdeBJWkTBrXZWNt8VR03SKvu-YN13dyobzdJuI4",
-      };
+      return getDefaultContactsBlockContent();
     case "why-us":
       return getDefaultWhyUsBlockContent();
     case "awards":
       return getDefaultAwardsBlockContent();
     case "included":
       return getDefaultIncludedBlockContent();
+    case "special-offer":
+      return getDefaultSpecialOfferBlockContent();
     case "articles":
       return {
         articles: [
@@ -329,7 +472,7 @@ export const seedProposals: Proposal[] = [
     ],
     teamIds: getTeamIdsForProposalType("design_development"),
     caseIds: ["case-rumberg", "case-norma-tek-energo"],
-    paymentScheduleId: "pay-3",
+    paymentScheduleId: "pay-1",
     responsible: "Пётр Шпис",
     createdAt: "2025-06-07T11:00:00",
     updatedAt: "2025-06-10T10:00:00",
@@ -351,7 +494,7 @@ export const seedProposals: Proposal[] = [
     stages: [],
     teamIds: getTeamIdsForProposalType("design_development"),
     caseIds: ["case-sk-group"],
-    paymentScheduleId: "pay-3",
+    paymentScheduleId: "pay-1",
     responsible: "Пётр Шпис",
     createdAt: "2025-05-25T10:00:00",
     updatedAt: "2025-06-01T12:00:00",
@@ -428,7 +571,7 @@ export const seedProposals: Proposal[] = [
     stages: [],
     teamIds: getTeamIdsForProposalType("design_development"),
     caseIds: ["case-rumberg", "case-norma-tek-energo"],
-    paymentScheduleId: "pay-3",
+    paymentScheduleId: "pay-1",
     responsible: "Пётр Шпис",
     createdAt: "2025-04-20T10:00:00",
     updatedAt: "2025-06-04T15:00:00",

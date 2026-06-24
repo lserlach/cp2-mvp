@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Proposal } from "@/types";
 import { ProposalPreview } from "@/components/proposals/blocks/block-renderer";
 import { getProposalTotalDays } from "@/lib/proposals/stage-pricing";
+import type { CustomPaymentRow } from "@/lib/proposals/payment-schedule";
 import { useProposalsStore } from "@/stores/proposals-store";
 import { exportProposalPdf } from "@/lib/pdf/export-proposal";
 import { getPublicProposalUrl } from "@/lib/proposal-url";
@@ -16,9 +17,15 @@ interface PublicProposalViewProps {
   showActions?: boolean;
 }
 
+function extractCustomPaymentRows(proposal: Proposal): CustomPaymentRow[] {
+  const paymentBlock = proposal.blocks.find((block) => block.type === "payment");
+  return (paymentBlock?.content.customRows as CustomPaymentRow[] | undefined) ?? [];
+}
+
 export function PublicProposalView({ proposal, showActions = true }: PublicProposalViewProps) {
   const recordPdfDownload = useProposalsStore((s) => s.recordPdfDownload);
   const [pdfLoading, setPdfLoading] = useState(false);
+  const customPaymentRows = extractCustomPaymentRows(proposal);
 
   const proposalUrl =
     typeof window !== "undefined"
@@ -49,6 +56,10 @@ export function PublicProposalView({ proposal, showActions = true }: PublicPropo
             totalDays={getProposalTotalDays(proposal)}
             workStartDate={proposal.workStartDate}
             paymentScheduleFormat={proposal.paymentScheduleFormat}
+            customPaymentRows={customPaymentRows}
+            proposalTitle={proposal.title}
+            proposalSlug={proposal.slug}
+            offerStartsAt={proposal.publishedAt ?? proposal.createdAt}
           />
         </div>
       </main>

@@ -1,30 +1,24 @@
 import { useAppStore } from "@/stores/app-store";
-import { useDealsStore } from "@/stores/deals-store";
 import { useProposalsStore } from "@/stores/proposals-store";
-import { useTasksStore } from "@/stores/tasks-store";
-import { useCallsStore } from "@/stores/calls-store";
 import { useLibraryStore } from "@/stores/library-store";
 import { useSettingsStore } from "@/stores/settings-store";
-import { useAssistantStore } from "@/stores/assistant-store";
 import { useWizardStore } from "@/stores/proposal-wizard-store";
 import {
   TEST_PUBLIC_PROPOSAL_ID,
   testPublicProposal,
 } from "@/data/seed/test-public-proposal";
-import { seedEmployees, seedCases, seedTemplates, seedStages } from "@/data/seed";
+import { seedEmployees, seedCases, seedTemplates, seedStages, seedContentBlocks, seedContentCards, seedMediaAssets } from "@/data/seed";
+import { defaultPaymentSchedules } from "@/lib/library/payment-schedules";
 import { LIBRARY_SEED_VERSION } from "@/data/seed/library-version";
 import { mergeEmployeesWithSeed } from "@/lib/library/merge-employees";
 import { mergeTemplatesWithSeed } from "@/lib/library/merge-templates";
+import { mergeMediaAssetsWithSeed } from "@/lib/library/media-assets";
 
 const persistedStores = [
   useAppStore,
-  useDealsStore,
   useProposalsStore,
-  useTasksStore,
-  useCallsStore,
   useLibraryStore,
   useSettingsStore,
-  useAssistantStore,
   useWizardStore,
 ];
 
@@ -57,6 +51,10 @@ export function rehydrateAllStores(): Promise<void> {
         templates: mergeTemplatesWithSeed(state.templates, seedTemplates),
         cases: seedCases,
         stages: seedStages,
+        paymentSchedules: defaultPaymentSchedules,
+        contentBlocks: seedContentBlocks,
+        contentCards: seedContentCards,
+        mediaAssets: mergeMediaAssetsWithSeed(state.mediaAssets ?? [], seedMediaAssets),
       };
     });
   });

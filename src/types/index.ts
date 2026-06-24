@@ -84,6 +84,7 @@ export type BlockType =
   | "awards"
   | "why-us"
   | "included"
+  | "special-offer"
   | "articles"
   | "contacts"
   | "cta"
@@ -280,6 +281,8 @@ export interface ProposalAnalytics {
 export interface Proposal {
   id: string;
   dealId?: string;
+  /** Direct link to AmoCRM deal/lead when not linked via dealId */
+  amoUrl?: string;
   title: string;
   clientName: string;
   type: ProposalType;
@@ -455,7 +458,7 @@ export interface CaseStudy {
   description: string;
   image?: string;
   type: string;
-  industry: string;
+  industry?: string;
   url: string;
   tags: string[];
   /** Optional award badge shown on the case preview */
@@ -470,6 +473,7 @@ export interface AwardCard {
   icon: AwardCardIcon;
   title: string;
   description: string;
+  year?: number;
 }
 
 export type IncludedCardIcon = "code" | "chart" | "document" | "shield";
@@ -479,13 +483,49 @@ export interface IncludedCard {
   icon: IncludedCardIcon;
   title: string;
   description: string;
+  /** Reference to a library media asset used as a custom icon */
+  mediaId?: string;
+  /** Denormalized image src for proposal snapshots and public pages */
+  mediaSrc?: string;
 }
 
+export type ContactCardIcon = "email" | "telegram" | "phone" | "max" | "link";
+
+export interface ContactCard {
+  id: string;
+  channel: string;
+  icon: ContactCardIcon;
+  value: string;
+  mediaId?: string;
+  mediaSrc?: string;
+}
+
+/** Shared image/icon stored in the library media section */
+export interface LibraryMediaAsset {
+  id: string;
+  name: string;
+  /** Image URL or base64 data URL */
+  src: string;
+  createdAt: string;
+}
+
+/** Reusable content piece stored in the library (icon cards, articles, etc.) */
+export interface ContentCard {
+  id: string;
+  type: BlockType;
+  name: string;
+  description: string;
+  payload: Record<string, unknown>;
+}
+
+/** Combo / template — a named set of cards or inline content for a section */
 export interface ContentBlock {
   id: string;
   name: string;
   type: BlockType;
   description: string;
+  /** Ordered card ids for card-based block types; team combos use employee ids, case combos use case ids */
+  cardIds?: string[];
   defaultContent: Record<string, unknown>;
 }
 
@@ -508,6 +548,11 @@ export interface ProposalSettings {
   defaultContacts: string;
   autoCreatePdf: boolean;
   createSeoTask: boolean;
+}
+
+export interface NotionIntegrationSettings {
+  enabled: boolean;
+  workspaceUrl: string;
 }
 
 export interface AIChatMessage {
@@ -693,6 +738,7 @@ export const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   awards: "Награды и достижения",
   "why-us": "Почему мы",
   included: "Что входит",
+  "special-offer": "Подарок / спец. предложение",
   articles: "Наши статьи",
   contacts: "Контакты",
   cta: "Призыв к действию",
@@ -725,11 +771,12 @@ export const DEFAULT_SECTIONS: Array<{ type: BlockType; title: string }> = [
   { type: "cover", title: "Обложка" },
   { type: "text", title: "Текстовое описание КП" },
   { type: "awards", title: "Награды и достижения" },
-  { type: "team", title: "Команда" },
+  { type: "team", title: "Команда для вашего проекта" },
   { type: "pricing", title: "Стоимость и сроки" },
   { type: "payment", title: "График оплаты" },
+  { type: "special-offer", title: "Подарок / спец. предложение" },
   { type: "why-us", title: "Почему MakeDifference" },
-  { type: "included", title: "Включено в стоимость проекта:" },
+  { type: "included", title: "Включено в стоимость проекта" },
   { type: "cases", title: "Релевантные кейсы" },
   { type: "articles", title: "Наши статьи" },
   { type: "contacts", title: "Контакты" },

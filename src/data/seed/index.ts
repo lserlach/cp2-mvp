@@ -5,7 +5,6 @@ export { seedTasks } from "./tasks";
 export {
   seedEmployees,
   seedStages,
-  seedPaymentSchedules,
   seedTemplates,
   seedCases,
   seedContentBlocks,
@@ -14,6 +13,9 @@ export {
   seedActivity,
   seedProposals,
 } from "./library";
+export { seedPaymentSchedules } from "./payment-schedules";
+export { seedContentCards } from "./content-cards";
+export { seedMediaAssets } from "./media-assets";
 export {
   testPublicProposal,
   TEST_PUBLIC_PROPOSAL_ID,

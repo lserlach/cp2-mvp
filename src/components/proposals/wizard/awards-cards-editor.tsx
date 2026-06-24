@@ -19,10 +19,11 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import type { AwardCard, AwardCardIcon } from "@/types";
 import { AWARD_CARD_ICON_OPTIONS, createEmptyAwardCard } from "@/lib/proposals/awards-content";
+import { CONTENT_CARD_FIELD_HINTS } from "@/lib/library/form-field-hints";
 import { AWARD_ICON_SRC } from "@/lib/proposals/award-icons";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -87,8 +88,7 @@ function SortableAwardCard({
       </div>
 
       <div className="grid gap-3">
-        <div className="space-y-1.5">
-          <Label>Иконка</Label>
+        <FormField label="Иконка" hint={CONTENT_CARD_FIELD_HINTS.awardsIcon}>
           <Select
             value={card.icon}
             onValueChange={(value) => value && onUpdate({ ...card, icon: value as AwardCardIcon })}
@@ -112,26 +112,24 @@ function SortableAwardCard({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </FormField>
 
-        <div className="space-y-1.5">
-          <Label>Заголовок</Label>
+        <FormField label="Заголовок" hint={CONTENT_CARD_FIELD_HINTS.awardsTitle}>
           <Input
             value={card.title}
             onChange={(event) => onUpdate({ ...card, title: event.target.value })}
             placeholder="ТОП-1"
           />
-        </div>
+        </FormField>
 
-        <div className="space-y-1.5">
-          <Label>Описание</Label>
+        <FormField label="Описание" hint={CONTENT_CARD_FIELD_HINTS.awardsDescription}>
           <Textarea
             value={card.description}
             onChange={(event) => onUpdate({ ...card, description: event.target.value })}
             placeholder="1 место в премии «Золотое копьё»"
             rows={3}
           />
-        </div>
+        </FormField>
       </div>
     </div>
   );

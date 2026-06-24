@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Plus, Stack } from "@phosphor-icons/react";
+import { Plus, Stack, UserCircle } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 interface StagePickerProps {
@@ -74,15 +74,24 @@ export function StagePicker({
           )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="cursor-pointer"
-          onClick={() => {
-            onAddEmpty();
-            setOpen(false);
-          }}
-        >
-          Пустой этап
-        </DropdownMenuItem>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center gap-2">
+            <UserCircle className="size-4" weight="duotone" />
+            Свой этап
+          </DropdownMenuLabel>
+          <DropdownMenuItem
+            className="flex cursor-pointer flex-col items-start gap-0.5 py-2"
+            onClick={() => {
+              onAddEmpty();
+              setOpen(false);
+            }}
+          >
+            <span className="font-medium text-[var(--accent-blue)]">Пустой этап</span>
+            <span className="text-xs text-[var(--text-secondary)]">
+              Без шаблона · заполните вручную
+            </span>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

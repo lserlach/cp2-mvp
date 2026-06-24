@@ -1,8 +1,9 @@
 "use client";
 
+import { TEMPLATE_FIELD_HINTS } from "@/lib/library/form-field-hints";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -88,22 +89,19 @@ export function TemplateEditorForm({
 
   return (
     <div className={formClass}>
-      <div className={fieldClass}>
-        <Label>Название</Label>
+      <FormField label="Название" hint={TEMPLATE_FIELD_HINTS.name} className={fieldClass}>
         <Input value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
-      </div>
+      </FormField>
 
-      <div className={fieldClass}>
-        <Label>Описание</Label>
+      <FormField label="Описание" hint={TEMPLATE_FIELD_HINTS.description} className={fieldClass}>
         <Textarea
           value={value.description}
           onChange={(e) => onChange({ ...value, description: e.target.value })}
         />
-      </div>
+      </FormField>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className={fieldClass}>
-          <Label>Тип проекта</Label>
+        <FormField label="Тип проекта" hint={TEMPLATE_FIELD_HINTS.projectType} className={fieldClass}>
           <Select
             value={value.type}
             onValueChange={(next) => next && onChange({ ...value, type: next as ProposalType })}
@@ -115,9 +113,8 @@ export function TemplateEditorForm({
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <div className={fieldClass}>
-          <Label>Формат работы</Label>
+        </FormField>
+        <FormField label="Формат работы" hint={TEMPLATE_FIELD_HINTS.workFormat} className={fieldClass}>
           <Select
             value={value.workFormat}
             onValueChange={(next) => next && onChange({ ...value, workFormat: next as WorkFormat })}
@@ -129,30 +126,27 @@ export function TemplateEditorForm({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </FormField>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className={fieldClass}>
-          <Label>Мин. стоимость</Label>
+        <FormField label="Мин. стоимость" hint={TEMPLATE_FIELD_HINTS.minCost} className={fieldClass}>
           <Input
             type="number"
             value={value.minCost}
             onChange={(e) => onChange({ ...value, minCost: Number(e.target.value) })}
           />
-        </div>
-        <div className={fieldClass}>
-          <Label>Недель</Label>
+        </FormField>
+        <FormField label="Недель" hint={TEMPLATE_FIELD_HINTS.weeks} className={fieldClass}>
           <Input
             type="number"
             value={value.estimatedWeeks}
             onChange={(e) => onChange({ ...value, estimatedWeeks: Number(e.target.value) })}
           />
-        </div>
+        </FormField>
       </div>
 
-      <div className={fieldClass}>
-        <Label>График оплаты</Label>
+      <FormField label="График оплаты" hint={TEMPLATE_FIELD_HINTS.paymentSchedule} className={fieldClass}>
         <Select
           value={value.paymentScheduleFormat ?? "fifty_fifty"}
           onValueChange={(next) => {
@@ -174,11 +168,10 @@ export function TemplateEditorForm({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </FormField>
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <Label>Разделы КП</Label>
+      <FormField label="Разделы КП" hint={TEMPLATE_FIELD_HINTS.sections}>
+        <div className="mb-2 flex justify-end">
           <button
             type="button"
             className="text-xs text-[var(--accent-blue)] hover:underline"
@@ -233,10 +226,9 @@ export function TemplateEditorForm({
             );
           })}
         </div>
-      </div>
+      </FormField>
 
-      <div className="space-y-3">
-        <Label>Базовые этапы</Label>
+      <FormField label="Базовые этапы" hint={TEMPLATE_FIELD_HINTS.defaultStages}>
         <div className="grid gap-2 sm:grid-cols-2">
           {stages.map((stage) => (
             <label
@@ -256,10 +248,9 @@ export function TemplateEditorForm({
             </label>
           ))}
         </div>
-      </div>
+      </FormField>
 
-      <div className="space-y-3">
-        <Label>Команда по умолчанию</Label>
+      <FormField label="Команда по умолчанию" hint={TEMPLATE_FIELD_HINTS.defaultTeam}>
         <div className="grid gap-2 sm:grid-cols-2">
           {employees.map((employee) => (
             <label
@@ -279,10 +270,9 @@ export function TemplateEditorForm({
             </label>
           ))}
         </div>
-      </div>
+      </FormField>
 
-      <div className="space-y-3">
-        <Label>Кейсы по умолчанию</Label>
+      <FormField label="Кейсы по умолчанию" hint={TEMPLATE_FIELD_HINTS.defaultCases}>
         <div className="grid gap-2 sm:grid-cols-2">
           {cases.map((caseItem) => (
             <label
@@ -297,12 +287,12 @@ export function TemplateEditorForm({
               />
               <div>
                 <p className="text-sm font-medium text-[var(--text-primary)]">{caseItem.title}</p>
-                <p className="text-xs text-[var(--text-secondary)]">{caseItem.industry}</p>
+                <p className="line-clamp-2 text-xs text-[var(--text-secondary)]">{caseItem.description}</p>
               </div>
             </label>
           ))}
         </div>
-      </div>
+      </FormField>
     </div>
   );
 }

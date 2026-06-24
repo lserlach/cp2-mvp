@@ -152,7 +152,7 @@ export function StepTemplateSave({ onDone }: StepTemplateSaveProps) {
       )}
 
       <div className="flex flex-wrap gap-3">
-        <Button variant="outline" onClick={() => router.push("/library")}>
+        <Button variant="outline" onClick={() => router.push("/library/templates")}>
           <ArrowLeft className="size-4" />
           К библиотеке
         </Button>

@@ -2,6 +2,7 @@ import type { Proposal, ProposalBlock, ProposalStage } from "@/types";
 import { sumStageDays } from "@/lib/proposals/stage-pricing";
 import { getTeamIdsForProposalType } from "@/lib/proposals/team-templates";
 import { buildPaymentBlockContent } from "@/lib/proposals/payment-schedule";
+import { getDefaultSpecialOfferBlockContent } from "@/lib/proposals/special-offer-content";
 import {
   MARKETPLACE_GAME_DESCRIPTION,
 } from "./marketplace-game-content";
@@ -171,18 +172,21 @@ const blocks: ProposalBlock[] = [
     type: "awards",
     title: "Награды и достижения",
     content: {
+      subtitle: "Признание профессионального сообщества и независимых рейтингов",
       cards: [
         {
           id: "mg-award-1",
           icon: "lightning",
           title: "Фриланс-команда года",
           description: "1 место в премии «Золотое копьё»",
+          year: 2024,
         },
         {
           id: "mg-award-2",
           icon: "lightning",
           title: "1 место",
           description: "в премии «Золотое копьё»\nв номинации «Образование»",
+          year: 2023,
         },
         {
           id: "mg-award-3",
@@ -205,7 +209,7 @@ const blocks: ProposalBlock[] = [
   {
     id: "test-block-team",
     type: "team",
-    title: "Команда",
+    title: "Команда для вашего проекта",
     content: { memberIds: teamIds },
     visible: true,
     order: 3,
@@ -294,9 +298,18 @@ const blocks: ProposalBlock[] = [
     reviewStatus: "ready",
   },
   {
+    id: "test-block-special-offer",
+    type: "special-offer",
+    title: "Подарок / спец. предложение",
+    content: getDefaultSpecialOfferBlockContent(),
+    visible: true,
+    order: 7,
+    reviewStatus: "ready",
+  },
+  {
     id: "test-block-included",
     type: "included",
-    title: "Включено в стоимость проекта:",
+    title: "Включено в стоимость проекта",
     content: {
       cards: [
         {
@@ -330,7 +343,7 @@ const blocks: ProposalBlock[] = [
       ],
     },
     visible: true,
-    order: 7,
+    order: 8,
     reviewStatus: "ready",
   },
   {
@@ -341,7 +354,7 @@ const blocks: ProposalBlock[] = [
       caseIds: ["case-showchinese", "case-cryptolabs", "case-rumberg", "case-sk-group", "case-tia"],
     },
     visible: true,
-    order: 8,
+    order: 9,
     reviewStatus: "ready",
   },
   {
@@ -377,7 +390,7 @@ const blocks: ProposalBlock[] = [
       ],
     },
     visible: true,
-    order: 9,
+    order: 10,
     reviewStatus: "ready",
   },
   {
@@ -391,7 +404,7 @@ const blocks: ProposalBlock[] = [
       max: "https://max.ru/u/f9LHodD0cOJfyaY261CqLdeBJWkTBrXZWNt8VR03SKvu-YN13dyobzdJuI4",
     },
     visible: true,
-    order: 10,
+    order: 11,
     reviewStatus: "ready",
   },
 ];
@@ -416,9 +429,9 @@ export const testPublicProposal: Proposal = {
   paymentScheduleFormat: "fifty_fifty",
   workStartDate,
   responsible: "Пётр Шпис",
-  createdAt: "2025-06-11T09:00:00",
-  updatedAt: "2025-06-11T09:00:00",
-  publishedAt: "2025-06-11T09:00:00",
+  createdAt: "2026-06-23T09:00:00",
+  updatedAt: "2026-06-23T09:00:00",
+  publishedAt: "2026-06-23T09:00:00",
   analytics: { views: 0, totalViewTimeSeconds: 0, pdfDownloaded: false, events: [] },
   wizardCompletedSteps: [1, 2, 3, 4, 5, 6, 7, 8],
 };

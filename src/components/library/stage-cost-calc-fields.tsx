@@ -6,9 +6,10 @@ import {
   HOURS_PER_WORK_DAY,
   type StageCostCalcMode,
 } from "@/lib/proposals/stage-pricing";
+import { STAGE_FIELD_HINTS } from "@/lib/library/form-field-hints";
 import type { ProposalStage } from "@/types";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
@@ -88,40 +89,40 @@ export function StageCostCalcFields({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-2">
-          <Label>Срок, раб. дней</Label>
+        <FormField label="Срок, раб. дней" hint={STAGE_FIELD_HINTS.durationDays}>
           <Input
             type="number"
             min={0}
+            placeholder="5"
             value={durationDays}
             onChange={(e) => setDurationDays(Number(e.target.value) || 0)}
           />
-        </div>
-        <div className="space-y-2">
-          <Label>Стоимость, ₽</Label>
+        </FormField>
+        <FormField label="Стоимость, ₽" hint={STAGE_FIELD_HINTS.cost}>
           <Input
             type="number"
             min={0}
+            placeholder="80000"
             value={cost}
             readOnly={isHourly}
             disabled={isHourly}
             onChange={(e) => onCostChange(Math.max(0, Number(e.target.value) || 0))}
             className={cn(isHourly && "bg-[var(--bg-app)] text-[var(--text-secondary)]")}
           />
-        </div>
+        </FormField>
       </div>
 
       {isHourly && (
-        <div className="space-y-2">
-          <Label>Ставка, ₽/час</Label>
+        <FormField label="Ставка, ₽/час" hint={STAGE_FIELD_HINTS.hourlyRate}>
           <Input
             type="number"
             min={0}
             step={100}
+            placeholder="2000"
             value={hourlyRate}
             onChange={(e) => setHourlyRate(Number(e.target.value) || 0)}
           />
-        </div>
+        </FormField>
       )}
     </div>
   );

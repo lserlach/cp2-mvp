@@ -2,6 +2,7 @@ import { addDays, format, parseISO, startOfDay } from "date-fns";
 import { getStageWorkDays } from "@/lib/proposals/stage-pricing";
 import type { PaymentScheduleFormat, ProposalStage } from "@/types";
 import { generateId } from "@/lib/store-utils";
+import { normalizePaymentScheduleId } from "@/lib/library/payment-schedule-ids";
 
 export interface CustomPaymentRow {
   id: string;
@@ -57,6 +58,41 @@ export const PAYMENT_SCHEDULE_FORMAT_LABELS: Record<PaymentScheduleFormat, strin
   fifty_fifty: "50/50 по этапам",
   custom: "Индивидуальный",
 };
+
+export function isWeekendDate(date: string): boolean {
+  if (!date) return false;
+  const day = startOfDay(parseISO(date)).getDay();
+  return day === 0 || day === 6;
+}
+
+export function isPastWorkStartDate(date: string, referenceDate: Date = startOfDay(new Date())): boolean {
+  if (!date) return false;
+  return startOfDay(parseISO(date)) < startOfDay(referenceDate);
+}
+
+export function isWorkStartDateSelectable(
+  date: string,
+  referenceDate: Date = startOfDay(new Date())
+): boolean {
+  return !isWeekendDate(date) && !isPastWorkStartDate(date, referenceDate);
+}
+
+export function normalizeWorkStartDate(date: string, referenceDate: Date = startOfDay(new Date())): string {
+  if (!date) return date;
+
+  let current = startOfDay(parseISO(date));
+  const today = startOfDay(referenceDate);
+
+  if (current < today) {
+    current = today;
+  }
+
+  while (current.getDay() === 0 || current.getDay() === 6) {
+    current = addDays(current, 1);
+  }
+
+  return format(current, "yyyy-MM-dd");
+}
 
 export function addWorkingDays(startDate: string, workingDays: number): string {
   if (!startDate) return "";
@@ -195,12 +231,11 @@ export function resolvePaymentBlockRows(params: {
 }
 
 export function resolvePaymentScheduleFormatFromLegacy(paymentScheduleId?: string): PaymentScheduleFormat {
-  if (paymentScheduleId === "pay-4") return "custom";
-  return "fifty_fifty";
+  return normalizePaymentScheduleId(paymentScheduleId) === "pay-4" ? "custom" : "fifty_fifty";
 }
 
 export function defaultWorkStartDate(): string {
-  return format(addDays(startOfDay(new Date()), 7), "yyyy-MM-dd");
+  return normalizeWorkStartDate(format(addDays(startOfDay(new Date()), 7), "yyyy-MM-dd"));
 }
 
 export function createEmptyCustomPaymentRow(): CustomPaymentRow {

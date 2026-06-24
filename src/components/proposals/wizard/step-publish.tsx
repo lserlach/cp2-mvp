@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useWizardStore } from "@/stores/proposal-wizard-store";
 import { useProposalsStore } from "@/stores/proposals-store";
-import { useDealsStore } from "@/stores/deals-store";
-import { useDeal } from "@/hooks/use-deal-store-data";
 import { formatCurrency } from "@/lib/format";
 import { calcPricingTotals } from "@/lib/proposals/stage-pricing";
 import { resolveWizardPricingStages, syncActiveBlockStages } from "@/lib/proposals/stage-blocks";
@@ -46,8 +44,6 @@ export function StepPublish({ completedSteps }: StepPublishProps) {
   const wizard = useWizardStore();
   const createProposal = useProposalsStore((s) => s.createProposal);
   const updateProposal = useProposalsStore((s) => s.updateProposal);
-  const updateDeal = useDealsStore((s) => s.updateDeal);
-  const deal = useDeal(wizard.dealId);
 
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -93,8 +89,8 @@ export function StepPublish({ completedSteps }: StepPublishProps) {
   };
 
   const handleSaveDraft = () => {
-    const title = wizard.proposalTitle.trim() || deal?.projectName || "Новое КП";
-    const clientName = deal?.clientName ?? "Клиент";
+    const title = wizard.proposalTitle.trim() || "Новое КП";
+    const clientName = "Клиент";
 
     let proposalId = wizard.proposalId;
     if (proposalId) {
@@ -116,7 +112,6 @@ export function StepPublish({ completedSteps }: StepPublishProps) {
       });
     } else {
       proposalId = createProposal({
-        dealId: wizard.dealId ?? undefined,
         title,
         clientName,
         blocks: wizard.generatedBlocks,
@@ -136,13 +131,6 @@ export function StepPublish({ completedSteps }: StepPublishProps) {
       wizard.setField("proposalId", proposalId);
     }
 
-    if (wizard.dealId) {
-      updateDeal(wizard.dealId, {
-        proposalId,
-        proposalStatus: "draft",
-      });
-    }
-
     toast.success("Черновик сохранён");
     router.push(`/proposals/${proposalId}/edit`);
   };
@@ -151,8 +139,8 @@ export function StepPublish({ completedSteps }: StepPublishProps) {
     setPublishing(true);
     await new Promise((r) => setTimeout(r, 1200));
 
-    const title = wizard.proposalTitle.trim() || deal?.projectName || "Новое КП";
-    const clientName = deal?.clientName ?? "Клиент";
+    const title = wizard.proposalTitle.trim() || "Новое КП";
+    const clientName = "Клиент";
 
     let proposalId = wizard.proposalId;
     if (proposalId) {
@@ -174,7 +162,6 @@ export function StepPublish({ completedSteps }: StepPublishProps) {
       });
     } else {
       proposalId = createProposal({
-        dealId: wizard.dealId ?? undefined,
         title,
         clientName,
         blocks: wizard.generatedBlocks,
@@ -191,14 +178,6 @@ export function StepPublish({ completedSteps }: StepPublishProps) {
         status: "published",
         publishedAt: new Date().toISOString(),
         wizardCompletedSteps: [...completedSteps, 8],
-      });
-    }
-
-    if (wizard.dealId) {
-      updateDeal(wizard.dealId, {
-        proposalId,
-        proposalStatus: "published",
-        proposalUrl,
       });
     }
 

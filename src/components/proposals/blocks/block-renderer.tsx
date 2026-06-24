@@ -1,5 +1,6 @@
 "use client";
 
+import { cloneElement, isValidElement, type ReactNode, useMemo } from "react";
 import type { ProposalBlock, ProposalStage, TextCpSegmentType, PaymentScheduleFormat } from "@/types";
 import { formatInlineTextToHtml, isLegacyMarkdownTextCpBlock } from "@/lib/proposals/text-cp-formatting";
 import { FACT_BADGE_LABELS } from "@/types";
@@ -11,28 +12,36 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import {
   DownloadSimple,
-  Envelope,
-  Phone,
-  TelegramLogo,
-  ChatCircle,
   Article,
   CheckCircle,
   Star,
 } from "@phosphor-icons/react";
 import { MakeDiffLogo } from "@/components/shared/makediff-logo";
 import { EmployeeAvatar } from "@/components/library/employee-avatar";
+import { PublicTypewriterTitle } from "@/components/proposals/public/public-typewriter-title";
 import { PublicStageCard } from "@/components/proposals/public/public-stage-card";
+import { withPublicReveal, PublicScrollReveal } from "@/components/proposals/public/public-scroll-reveal";
 import { PublicPricingStages } from "@/components/proposals/public/public-pricing-stages";
 import { PublicPaymentSchedule } from "@/components/proposals/public/public-payment-schedule";
 import { PublicArticlesGrid } from "@/components/proposals/public/public-articles-grid";
 import { PublicIncludedGrid } from "@/components/proposals/public/public-included-grid";
+import { PublicWhyUsGrid } from "@/components/proposals/public/public-why-us-grid";
 import { PublicAwardsGrid } from "@/components/proposals/public/public-awards-grid";
 import { PublicCasesGrid } from "@/components/proposals/public/public-cases-grid";
 import { PublicTeamGrid } from "@/components/proposals/public/public-team-grid";
+import { ContactMethodIcon } from "@/components/proposals/public/contact-method-icon";
 import { resolvePaymentBlockRows } from "@/lib/proposals/payment-schedule";
 import { resolveIncludedContent } from "@/lib/proposals/included-content";
+import { resolveSpecialOfferContent, resolveSelectedSpecialOfferGift } from "@/lib/proposals/special-offer-content";
+import { PublicSpecialOfferSection } from "@/components/proposals/public/public-special-offer-section";
 import { resolveWhyUsContent } from "@/lib/proposals/why-us-content";
 import { resolveAwardsContent } from "@/lib/proposals/awards-content";
+import {
+  getContactButtonLabel,
+  getContactHref,
+  resolveContactsContent,
+} from "@/lib/proposals/contacts-content";
+import type { ContactCardIcon as ContactCardIconType, ContactCard } from "@/types";
 import type { CustomPaymentRow } from "@/lib/proposals/payment-schedule";
 
 export type ProposalPreviewVariant = "default" | "public";
@@ -45,8 +54,12 @@ interface BlockRendererProps {
   workStartDate?: string;
   paymentScheduleFormat?: PaymentScheduleFormat;
   customPaymentRows?: CustomPaymentRow[];
+  proposalTitle?: string;
+  proposalSlug?: string;
+  offerStartsAt?: string;
   className?: string;
   variant?: ProposalPreviewVariant;
+  proposalContacts?: ContactCard[];
 }
 
 interface ContentStageBlock {
@@ -165,6 +178,12 @@ const PUBLIC_TEXT_CONTENT_CLASS = "cp-text-content";
 const PUBLIC_TEXT_STACK_CLASS = "space-y-4";
 const PUBLIC_TEXT_PARAGRAPH_STACK_CLASS = "space-y-2";
 const PUBLIC_TEXT_FLOW_CLASS = `${PUBLIC_TEXT_CONTENT_CLASS} ${PUBLIC_TEXT_STACK_CLASS}`;
+const PUBLIC_REVEAL_STEP_MS = 50;
+const PUBLIC_REVEAL_MAX_DELAY_MS = 280;
+
+function getPublicRevealDelay(index: number): number {
+  return Math.min(index * PUBLIC_REVEAL_STEP_MS, PUBLIC_REVEAL_MAX_DELAY_MS);
+}
 
 function stripDuplicateMarkdownHeading(text: string, title: string): string {
   const normalizedTitle = title.trim();
@@ -174,9 +193,10 @@ function stripDuplicateMarkdownHeading(text: string, title: string): string {
   return text.replace(new RegExp(`^#{1,2}\\s+${escaped}\\s*\\n+`), "");
 }
 
-function renderPublicTextDocumentTitle(title: string) {
-  return (
-    <h1 className={PUBLIC_TEXT_H1_CLASS}>{title}</h1>
+function renderPublicTextDocumentTitle(title: string, revealIndex = 0) {
+  return withPublicReveal(
+    <h1 className={PUBLIC_TEXT_H1_CLASS}>{title}</h1>,
+    getPublicRevealDelay(revealIndex)
   );
 }
 
@@ -186,19 +206,25 @@ function renderPublicMarkdownText(text: string, documentTitle?: string) {
   const elements: React.ReactNode[] = [];
   let listItems: string[] = [];
   let key = 0;
+  let revealIndex = 0;
+
+  const pushElement = (node: React.ReactNode) => {
+    elements.push(
+      <PublicScrollReveal key={key++} delay={getPublicRevealDelay(revealIndex)}>
+        {node}
+      </PublicScrollReveal>
+    );
+    revealIndex += 1;
+  };
 
   if (documentTitle?.trim()) {
-    elements.push(
-      <h1 key={key++} className={PUBLIC_TEXT_H1_CLASS}>
-        {documentTitle}
-      </h1>
-    );
+    pushElement(<h1 className={PUBLIC_TEXT_H1_CLASS}>{documentTitle}</h1>);
   }
 
   const flushList = () => {
     if (listItems.length === 0) return;
-    elements.push(
-      <ul key={key++} className={PUBLIC_BULLET_LIST_CLASS}>
+    pushElement(
+      <ul className={PUBLIC_BULLET_LIST_CLASS}>
         {listItems.map((item, index) => (
           <PublicBullet key={index}>
             <span dangerouslySetInnerHTML={{ __html: formatInlineTextToHtml(item) }} />
@@ -219,31 +245,19 @@ function renderPublicMarkdownText(text: string, documentTitle?: string) {
 
     if (trimmed.startsWith("# ") && !trimmed.startsWith("## ")) {
       flushList();
-      elements.push(
-        <h1 key={key++} className={PUBLIC_TEXT_H1_CLASS}>
-          {trimmed.slice(2)}
-        </h1>
-      );
+      pushElement(<h1 className={PUBLIC_TEXT_H1_CLASS}>{trimmed.slice(2)}</h1>);
       continue;
     }
 
     if (trimmed.startsWith("## ")) {
       flushList();
-      elements.push(
-        <h2 key={key++} className={PUBLIC_TEXT_H2_CLASS}>
-          {trimmed.slice(3)}
-        </h2>
-      );
+      pushElement(<h2 className={PUBLIC_TEXT_H2_CLASS}>{trimmed.slice(3)}</h2>);
       continue;
     }
 
     if (trimmed.startsWith("### ")) {
       flushList();
-      elements.push(
-        <h3 key={key++} className={PUBLIC_TEXT_H3_CLASS}>
-          {trimmed.slice(4)}
-        </h3>
-      );
+      pushElement(<h3 className={PUBLIC_TEXT_H3_CLASS}>{trimmed.slice(4)}</h3>);
       continue;
     }
 
@@ -253,9 +267,8 @@ function renderPublicMarkdownText(text: string, documentTitle?: string) {
     }
 
     flushList();
-    elements.push(
+    pushElement(
       <p
-        key={key++}
         className={PUBLIC_TEXT_BODY_CLASS}
         dangerouslySetInnerHTML={{ __html: formatInlineTextToHtml(trimmed) }}
       />
@@ -306,6 +319,7 @@ function renderTextCpSegment(
   variant: ProposalPreviewVariant
 ) {
   const isPublic = variant === "public";
+  let content: React.ReactNode;
 
   if (segment.type === "heading") {
     const level = (segment.content.level as number) ?? 2;
@@ -318,22 +332,19 @@ function renderTextCpSegment(
             ? PUBLIC_TEXT_H3_CLASS
             : PUBLIC_TEXT_H2_CLASS;
       const Tag = level === 1 ? "h1" : level === 3 ? "h3" : "h2";
-      return (
-        <Tag key={index} className={headingClass}>
-          {text}
-        </Tag>
-      );
+      content = <Tag className={headingClass}>{text}</Tag>;
+    } else if (level === 1) {
+      content = <h1 className="text-2xl font-bold">{text}</h1>;
+    } else if (level === 3) {
+      content = <h4 className="text-base font-semibold">{text}</h4>;
+    } else {
+      content = <h2 className="text-xl font-semibold">{text}</h2>;
     }
-    if (level === 1) return <h1 key={index} className="text-2xl font-bold">{text}</h1>;
-    if (level === 3) return <h4 key={index} className="text-base font-semibold">{text}</h4>;
-    return <h2 key={index} className="text-xl font-semibold">{text}</h2>;
-  }
-
-  if (segment.type === "bullet-list") {
+  } else if (segment.type === "bullet-list") {
     const items = (segment.content.items as string[]) ?? [];
     if (isPublic) {
-      return (
-        <ul key={index} className={PUBLIC_BULLET_LIST_CLASS}>
+      content = (
+        <ul className={PUBLIC_BULLET_LIST_CLASS}>
           {items.map((item, i) => (
             <PublicBullet key={i}>
               <FormattedInlineText text={item} className="" />
@@ -341,23 +352,22 @@ function renderTextCpSegment(
           ))}
         </ul>
       );
+    } else {
+      content = (
+        <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--text-secondary)]">
+          {items.map((item, i) => (
+            <li key={i}>
+              <FormattedInlineText text={item} className="" />
+            </li>
+          ))}
+        </ul>
+      );
     }
-    return (
-      <ul key={index} className="list-disc space-y-1 pl-5 text-sm text-[var(--text-secondary)]">
-        {items.map((item, i) => (
-          <li key={i}>
-            <FormattedInlineText text={item} className="" />
-          </li>
-        ))}
-      </ul>
-    );
-  }
-
-  if (segment.type === "numbered-list") {
+  } else if (segment.type === "numbered-list") {
     const items = (segment.content.items as string[]) ?? [];
     if (isPublic) {
-      return (
-        <ol key={index} className="list-decimal space-y-3 pl-8 marker:text-[var(--cp-blue)]">
+      content = (
+        <ol className="list-decimal space-y-3 pl-8 marker:text-[var(--cp-blue)]">
           {items.map((item, i) => (
             <li key={i} className={PUBLIC_TEXT_BODY_CLASS}>
               <FormattedInlineText text={item} className="" />
@@ -365,37 +375,49 @@ function renderTextCpSegment(
           ))}
         </ol>
       );
+    } else {
+      content = (
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-[var(--text-secondary)]">
+          {items.map((item, i) => (
+            <li key={i}>
+              <FormattedInlineText text={item} className="" />
+            </li>
+          ))}
+        </ol>
+      );
     }
+  } else {
+    const text = (segment.content.text as string) ?? "";
+    const textClass = isPublic
+      ? PUBLIC_TEXT_BODY_CLASS
+      : "text-sm leading-relaxed text-[var(--text-secondary)]";
+    const isTextBlock =
+      segment.type === "paragraph" || segment.type === "text" || isLegacyMarkdownTextCpBlock(segment.type);
+
+    if (isTextBlock) {
+      content = (
+        <div className={isPublic ? PUBLIC_TEXT_PARAGRAPH_STACK_CLASS : undefined}>
+          {renderFormattedTextContent(text, textClass)}
+        </div>
+      );
+    } else {
+      content = <p className={`whitespace-pre-wrap ${textClass}`}>{text}</p>;
+    }
+  }
+
+  if (isPublic) {
     return (
-      <ol key={index} className="list-decimal space-y-1 pl-5 text-sm text-[var(--text-secondary)]">
-        {items.map((item, i) => (
-          <li key={i}>
-            <FormattedInlineText text={item} className="" />
-          </li>
-        ))}
-      </ol>
+      <PublicScrollReveal key={index} delay={getPublicRevealDelay(index)}>
+        {content}
+      </PublicScrollReveal>
     );
   }
 
-  const text = (segment.content.text as string) ?? "";
-  const textClass = isPublic
-    ? PUBLIC_TEXT_BODY_CLASS
-    : "text-sm leading-relaxed text-[var(--text-secondary)]";
-
-  const isTextBlock = segment.type === "paragraph" || segment.type === "text" || isLegacyMarkdownTextCpBlock(segment.type);
-  if (isTextBlock) {
-    return (
-      <div key={index} className={PUBLIC_TEXT_PARAGRAPH_STACK_CLASS}>
-        {renderFormattedTextContent(text, textClass)}
-      </div>
-    );
+  if (isValidElement(content)) {
+    return cloneElement(content, { key: index });
   }
 
-  return (
-    <p key={index} className={`whitespace-pre-wrap ${textClass}`}>
-      {text}
-    </p>
-  );
+  return content;
 }
 
 function TextCpStructuredContent({
@@ -441,8 +463,12 @@ export function BlockRenderer({
   workStartDate,
   paymentScheduleFormat,
   customPaymentRows,
+  proposalTitle = "",
+  proposalSlug = "",
+  offerStartsAt,
   className,
   variant = "default",
+  proposalContacts = [],
 }: BlockRendererProps) {
   const isPublic = variant === "public";
   const { employees, cases, paymentSchedules } = useLibraryStore(
@@ -462,17 +488,30 @@ export function BlockRenderer({
     : "mb-3 text-lg font-semibold text-[var(--text-primary)]";
 
   const hideSectionTitle =
-    isPublic && (block.type === "text" || block.type === "pricing" || block.type === "team");
+    isPublic &&
+    (block.type === "text" ||
+      block.type === "pricing" ||
+      block.type === "team" ||
+      block.type === "awards" ||
+      block.type === "why-us");
 
-  const wrapper = (children: React.ReactNode) => (
+  const wrapper = (
+    children: ReactNode,
+    options?: { skipBodyReveal?: boolean; bodyDelay?: number }
+  ) => (
     <section className={className} data-block-type={block.type}>
       {!hideSectionTitle &&
         block.type !== "cover" &&
         block.type !== "divider" &&
-        block.type !== "heading" && (
+        block.type !== "heading" &&
+        (isPublic ? (
+          withPublicReveal(<h3 className={sectionTitleClass}>{block.title}</h3>, 0)
+        ) : (
           <h3 className={sectionTitleClass}>{block.title}</h3>
-        )}
-      {children}
+        ))}
+      {isPublic && !options?.skipBodyReveal
+        ? withPublicReveal(children, options?.bodyDelay ?? 70)
+        : children}
     </section>
   );
 
@@ -490,16 +529,25 @@ export function BlockRenderer({
               background: "var(--cp-blue)",
             }}
           >
-            <div className="mb-12 flex items-center justify-between gap-4">
-              <p className="cp-text-body tracking-tight text-white/80">
-                {subtitle}
-              </p>
-              <MakeDiffLogo variant="full" tone="light" className="h-7" />
-            </div>
-            <h1 className="text-[length:var(--cp-heading-cover)] font-medium leading-[1.05] tracking-[-0.04em]">
-              {projectTitle}
-            </h1>
-            {clientName && <p className="mt-4 cp-text-body text-white/90">{clientName}</p>}
+            {withPublicReveal(
+              <div className="mb-12 flex items-center justify-between gap-4">
+                <p className="cp-text-body tracking-tight text-white/80">
+                  {subtitle}
+                </p>
+                <MakeDiffLogo variant="full" tone="light" className="h-7" />
+              </div>,
+              0
+            )}
+            <PublicTypewriterTitle
+              text={projectTitle}
+              className="text-[length:var(--cp-heading-cover)] font-medium leading-[1.05] tracking-[-0.04em]"
+            />
+            {clientName
+              ? withPublicReveal(
+                  <p className="mt-4 cp-text-body text-white/90">{clientName}</p>,
+                  140
+                )
+              : null}
           </section>
         );
       }
@@ -528,7 +576,7 @@ export function BlockRenderer({
         const Tag = level === 1 ? "h1" : level === 3 ? "h4" : "h2";
         return (
           <section className={className} data-block-type={block.type}>
-            <Tag className={headingClass}>{text}</Tag>
+            {withPublicReveal(<Tag className={headingClass}>{text}</Tag>, 0)}
           </section>
         );
       }
@@ -543,13 +591,14 @@ export function BlockRenderer({
       if (textBlocks?.length || legacyBlocks?.length) {
         return wrapper(
           <div className={isPublic ? PUBLIC_TEXT_FLOW_CLASS : undefined}>
-            {isPublic && block.title ? renderPublicTextDocumentTitle(block.title) : null}
+            {isPublic && block.title ? renderPublicTextDocumentTitle(block.title, 0) : null}
             <TextCpStructuredContent
               textBlocks={textBlocks}
               legacyBlocks={legacyBlocks}
               variant={variant}
             />
-          </div>
+          </div>,
+          { skipBodyReveal: isPublic }
         );
       }
 
@@ -561,18 +610,25 @@ export function BlockRenderer({
           renderPublicMarkdownText(text, block.title)
         ) : (
           <div className={isPublic ? PUBLIC_TEXT_FLOW_CLASS : undefined}>
-            {isPublic && block.title ? renderPublicTextDocumentTitle(block.title) : null}
-            <p
-              className={
-                isPublic
-                  ? `whitespace-pre-wrap ${PUBLIC_TEXT_BODY_CLASS}`
-                  : "whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]"
-              }
-            >
-              {text}
-            </p>
+            {isPublic && block.title ? renderPublicTextDocumentTitle(block.title, 0) : null}
+            {isPublic ? (
+              <PublicScrollReveal delay={getPublicRevealDelay(block.title ? 1 : 0)}>
+                <p className={`whitespace-pre-wrap ${PUBLIC_TEXT_BODY_CLASS}`}>{text}</p>
+              </PublicScrollReveal>
+            ) : (
+              <p
+                className={
+                  isPublic
+                    ? `whitespace-pre-wrap ${PUBLIC_TEXT_BODY_CLASS}`
+                    : "whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]"
+                }
+              >
+                {text}
+              </p>
+            )}
           </div>
-        )
+        ),
+        { skipBodyReveal: isPublic }
       );
     }
 
@@ -623,7 +679,7 @@ export function BlockRenderer({
       const { cards } = resolveWhyUsContent(content);
 
       if (isPublic) {
-        return wrapper(<PublicIncludedGrid cards={cards} />);
+        return wrapper(<PublicWhyUsGrid cards={cards} title={block.title} />);
       }
 
       return wrapper(
@@ -667,11 +723,49 @@ export function BlockRenderer({
       );
     }
 
-    case "awards": {
-      const { cards } = resolveAwardsContent(content);
+    case "special-offer": {
+      const { offerDeadlineDays, introText, cards, selectedGiftId } = resolveSpecialOfferContent(content);
+      const gift = resolveSelectedSpecialOfferGift(cards, selectedGiftId);
 
       if (isPublic) {
-        return wrapper(<PublicAwardsGrid cards={cards} />);
+        if (!gift) {
+          return null;
+        }
+
+        return (
+          <PublicSpecialOfferSection
+            offerDeadlineDays={offerDeadlineDays}
+            introText={introText}
+            gift={gift}
+            offerStartsAt={offerStartsAt}
+          />
+        );
+      }
+
+      return wrapper(
+        <div className="space-y-4">
+          <p className="rounded-[var(--radius-control)] bg-[var(--accent-light)] px-4 py-3 text-sm text-[var(--text-secondary)]">
+            {introText}
+          </p>
+          {gift ? (
+            <div className="rounded-[var(--radius-control)] border border-[var(--border-custom)] p-4">
+              <p className="font-semibold text-[var(--text-primary)]">{gift.title}</p>
+              {gift.description ? (
+                <p className="mt-2 text-sm text-[var(--text-secondary)]">{gift.description}</p>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-sm text-[var(--text-secondary)]">Подарок не выбран</p>
+          )}
+        </div>
+      );
+    }
+
+    case "awards": {
+      const { cards, subtitle } = resolveAwardsContent(content);
+
+      if (isPublic) {
+        return wrapper(<PublicAwardsGrid cards={cards} title={block.title} subtitle={subtitle} />);
       }
 
       return wrapper(
@@ -856,6 +950,16 @@ export function BlockRenderer({
             flatStages={pricingStages}
             defaultStageCostPrecision={stageCostPrecision}
             showGroupSummaries={hasGroupedSummaries}
+            totalCost={cost}
+            subtotalCost={subtotalCost}
+            discountAmount={discountAmount}
+            totalDays={days}
+            proposalTitle={proposalTitle}
+            proposalSlug={proposalSlug}
+            workStartDate={workStartDate}
+            paymentScheduleFormat={paymentScheduleFormat}
+            customPaymentRows={customPaymentRows}
+            contacts={proposalContacts}
           />
         );
       }
@@ -897,6 +1001,8 @@ export function BlockRenderer({
 
       if (isPublic) {
         const paymentStages = (content.stages as ProposalStage[] | undefined) ?? stages;
+        const paymentCustomRows =
+          (content.customRows as CustomPaymentRow[] | undefined) ?? customPaymentRows ?? [];
 
         return wrapper(
           <PublicPaymentSchedule
@@ -904,6 +1010,7 @@ export function BlockRenderer({
             workStartDate={resolved.workStartDate}
             format={resolved.format}
             stages={paymentStages}
+            customRows={paymentCustomRows}
           />
         );
       }
@@ -1037,9 +1144,6 @@ export function BlockRenderer({
             >
               <p className="font-medium text-[var(--text-primary)]">{c.title}</p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">{c.description}</p>
-              <Badge variant="outline" className="mt-2 text-xs">
-                {c.industry}
-              </Badge>
             </div>
           ))}
         </div>
@@ -1129,53 +1233,31 @@ export function BlockRenderer({
     }
 
     case "contacts": {
-      const email = (content.email as string) ?? "";
-      const telegram = (content.telegram as string) ?? "";
-      const phone = (content.phone as string) ?? "";
-      const max = (content.max as string) ?? "";
+      const { contacts } = resolveContactsContent(content);
+      const visibleContacts = contacts.filter((contact) => contact.value.trim());
       const socialLinks = (content.socialLinks as Array<{ label: string; url: string }> | undefined) ?? [];
       const socialTitle = (content.socialTitle as string) ?? "Мы в сети";
-      const contactButtonClass = "cp-btn-primary cp-btn min-h-[56px] min-w-[200px]";
-      const maxHref = max.startsWith("http") ? max : `https://max.ru/u/${max.replace(/^@/, "")}`;
+      const contactButtonClass = "cp-btn-light cp-btn min-h-[56px] min-w-[200px]";
+      const isExternalContact = (icon: ContactCardIconType) =>
+        icon === "telegram" || icon === "max" || icon === "link";
 
       if (isPublic) {
         return wrapper(
           <div className="space-y-10">
             <div className="flex flex-wrap gap-4">
-              {email && (
-                <a href={`mailto:${email}`} className={contactButtonClass}>
-                  <Envelope className="size-6" weight="fill" />
-                  {email}
-                </a>
-              )}
-              {telegram && (
+              {visibleContacts.map((contact) => (
                 <a
-                  href={`https://t.me/${telegram.replace(/^@/, "")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  key={contact.id}
+                  href={getContactHref(contact)}
+                  {...(isExternalContact(contact.icon)
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
                   className={contactButtonClass}
                 >
-                  <TelegramLogo className="size-6" weight="fill" />
-                  {telegram}
+                  <ContactMethodIcon icon={contact.icon} className="size-6" />
+                  {getContactButtonLabel(contact)}
                 </a>
-              )}
-              {phone && (
-                <a href={`tel:${phone.replace(/[\s()-]/g, "")}`} className={contactButtonClass}>
-                  <Phone className="size-6" weight="fill" />
-                  {phone}
-                </a>
-              )}
-              {max && (
-                <a
-                  href={maxHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={contactButtonClass}
-                >
-                  <ChatCircle className="size-6" weight="fill" />
-                  MAX
-                </a>
-              )}
+              ))}
             </div>
 
             {socialLinks.length > 0 ? (
@@ -1199,32 +1281,15 @@ export function BlockRenderer({
           </div>
         );
       }
+
       return wrapper(
         <div className="space-y-2 text-sm">
-          {email && (
-            <p className="flex items-center gap-2 text-[var(--text-secondary)]">
-              <Envelope className="size-4" />
-              {email}
+          {visibleContacts.map((contact) => (
+            <p key={contact.id} className="flex items-center gap-2 text-[var(--text-secondary)]">
+              <ContactMethodIcon icon={contact.icon} className="size-4" />
+              {getContactButtonLabel(contact)}
             </p>
-          )}
-          {telegram && (
-            <p className="flex items-center gap-2 text-[var(--text-secondary)]">
-              <TelegramLogo className="size-4" />
-              {telegram}
-            </p>
-          )}
-          {phone && (
-            <p className="flex items-center gap-2 text-[var(--text-secondary)]">
-              <Phone className="size-4" />
-              {phone}
-            </p>
-          )}
-          {max && (
-            <p className="flex items-center gap-2 text-[var(--text-secondary)]">
-              <ChatCircle className="size-4" />
-              MAX
-            </p>
-          )}
+          ))}
         </div>
       );
     }
@@ -1318,6 +1383,9 @@ interface ProposalPreviewProps {
   workStartDate?: string;
   paymentScheduleFormat?: PaymentScheduleFormat;
   customPaymentRows?: CustomPaymentRow[];
+  proposalTitle?: string;
+  proposalSlug?: string;
+  offerStartsAt?: string;
   variant?: ProposalPreviewVariant;
 }
 
@@ -1329,6 +1397,9 @@ export function ProposalPreview({
   workStartDate,
   paymentScheduleFormat,
   customPaymentRows,
+  proposalTitle = "",
+  proposalSlug = "",
+  offerStartsAt,
   variant = "default",
 }: ProposalPreviewProps) {
   const sorted = [...blocks]
@@ -1336,6 +1407,10 @@ export function ProposalPreview({
     .filter((b) => !(variant === "public" && b.type === "pdf-download"))
     .sort((a, b) => a.order - b.order);
   const isPublic = variant === "public";
+  const proposalContacts = useMemo(() => {
+    const contactsBlock = blocks.find((block) => block.visible && block.type === "contacts");
+    return resolveContactsContent(contactsBlock?.content).contacts.filter((contact) => contact.value.trim());
+  }, [blocks]);
 
   return (
     <div className={isPublic ? "public-proposal-blocks" : "space-y-6"}>
@@ -1349,7 +1424,11 @@ export function ProposalPreview({
           workStartDate={workStartDate}
           paymentScheduleFormat={paymentScheduleFormat}
           customPaymentRows={customPaymentRows}
+          proposalTitle={proposalTitle}
+          proposalSlug={proposalSlug}
+          offerStartsAt={offerStartsAt}
           variant={variant}
+          proposalContacts={isPublic ? proposalContacts : undefined}
         />
       ))}
     </div>

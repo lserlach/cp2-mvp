@@ -69,11 +69,16 @@ function normalizeCard(raw: unknown, index: number): IncludedCard | null {
 
   if (!title && !description) return null;
 
+  const mediaId = typeof card.mediaId === "string" && card.mediaId ? card.mediaId : undefined;
+  const mediaSrc = typeof card.mediaSrc === "string" && card.mediaSrc ? card.mediaSrc : undefined;
+
   return {
     id: typeof card.id === "string" && card.id ? card.id : generateId("why"),
     icon,
     title,
     description,
+    ...(mediaId ? { mediaId } : {}),
+    ...(mediaSrc ? { mediaSrc } : {}),
   };
 }
 

@@ -14,6 +14,7 @@ import { generateId } from "@/lib/store-utils";
 import { getDefaultIncludedBlockContent } from "@/lib/proposals/included-content";
 import { getDefaultWhyUsBlockContent } from "@/lib/proposals/why-us-content";
 import { getDefaultAwardsBlockContent } from "@/lib/proposals/awards-content";
+import { getDefaultSpecialOfferBlockContent } from "@/lib/proposals/special-offer-content";
 import { UNSPLASH } from "@/data/seed/unsplash-images";
 import { generateClientAgenda } from "@/lib/calls/client-agenda";
 import { buildNotionStyleSummary } from "@/lib/calls/notion-summary";
@@ -266,6 +267,10 @@ export function generateBlockContent(
 
   if (blockType === "included") {
     return getDefaultIncludedBlockContent();
+  }
+
+  if (blockType === "special-offer") {
+    return getDefaultSpecialOfferBlockContent();
   }
 
   if (blockType === "articles") {

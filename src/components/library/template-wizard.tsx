@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useWizardStore, type WizardMode } from "@/stores/proposal-wizard-store";
 import { useWizardFields } from "@/hooks/use-wizard-store";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
@@ -13,7 +12,8 @@ import { StepBasics } from "@/components/proposals/wizard/step-basics";
 import { StepTextCpStructure } from "@/components/proposals/wizard/step-text-cp-structure";
 import { StepStructure } from "@/components/proposals/wizard/step-structure";
 import { StepTemplateVariantEditor } from "@/components/proposals/wizard/step-template-variant-editor";
-import { StepExtra } from "@/components/proposals/wizard/step-extra";
+import { buildWizardStepSequence, getBlockTypeForWizardContentStep } from "@/lib/proposals/wizard-content-steps";
+import { StepContentBlock } from "@/components/proposals/wizard/step-content-block";
 import { StepReview } from "@/components/proposals/wizard/step-review";
 import { StepTemplateSave } from "@/components/proposals/wizard/step-template-save";
 
@@ -30,17 +30,18 @@ function getStepLabel(step: WizardStepDef) {
 
 export function TemplateWizard() {
   const router = useRouter();
-  const { currentStep, proposalTitle, templateDescription, setField } = useWizardFields((s) => ({
+  const { currentStep, proposalTitle, templateDescription, sections, setField } = useWizardFields((s) => ({
     currentStep: s.currentStep,
     proposalTitle: s.proposalTitle,
     templateDescription: s.templateDescription,
+    sections: s.sections,
     setField: s.setField,
   }));
 
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
   const activeSteps = useMemo(
-    () => WIZARD_STEPS.filter((step) => !isTemplateStepSkipped(step)),
-    []
+    () => buildWizardStepSequence(WIZARD_STEPS.filter((step) => !isTemplateStepSkipped(step)), sections),
+    [sections]
   );
 
   const maxReachedStep = useMemo(
@@ -55,7 +56,8 @@ export function TemplateWizard() {
   }, []);
 
   const canNavigateTo = (stepId: number) =>
-    completedSteps.includes(stepId) || stepId <= maxReachedStep;
+    activeSteps.some((step) => step.id === stepId) &&
+    (completedSteps.includes(stepId) || stepId <= maxReachedStep);
 
   const goToStep = (stepId: number) => {
     if (!canNavigateTo(stepId)) return;
@@ -78,34 +80,27 @@ export function TemplateWizard() {
     }
 
     markStepCompleted(currentStep);
-    const currentIndex = WIZARD_STEPS.findIndex((s) => s.id === currentStep);
-    let nextIndex = currentIndex + 1;
-    while (nextIndex < WIZARD_STEPS.length) {
-      const nextStep = WIZARD_STEPS[nextIndex];
-      if (isTemplateStepSkipped(nextStep)) {
-        nextIndex++;
-        continue;
-      }
+    const currentIndex = activeSteps.findIndex((step) => step.id === currentStep);
+    const nextStep = activeSteps[currentIndex + 1];
+    if (nextStep) {
       setField("currentStep", nextStep.id);
-      return;
     }
   };
 
   const goBack = () => {
-    const currentIndex = WIZARD_STEPS.findIndex((s) => s.id === currentStep);
-    let prevIndex = currentIndex - 1;
-    while (prevIndex >= 0) {
-      const prevStep = WIZARD_STEPS[prevIndex];
-      if (isTemplateStepSkipped(prevStep)) {
-        prevIndex--;
-        continue;
-      }
+    const currentIndex = activeSteps.findIndex((step) => step.id === currentStep);
+    const prevStep = activeSteps[currentIndex - 1];
+    if (prevStep) {
       setField("currentStep", prevStep.id);
-      return;
     }
   };
 
   const renderStep = () => {
+    const contentBlockType = getBlockTypeForWizardContentStep(currentStep);
+    if (contentBlockType) {
+      return <StepContentBlock blockType={contentBlockType} />;
+    }
+
     switch (currentStep) {
       case 9:
         return <StepBasics />;
@@ -115,12 +110,10 @@ export function TemplateWizard() {
         return <StepStructure />;
       case 5:
         return <StepTemplateVariantEditor />;
-      case 6:
-        return <StepExtra />;
       case 7:
         return <StepReview />;
       case 8:
-        return <StepTemplateSave onDone={() => router.push("/library")} />;
+        return <StepTemplateSave onDone={() => router.push("/library/templates")} />;
       default:
         return <StepBasics />;
     }
@@ -128,10 +121,6 @@ export function TemplateWizard() {
 
   const isFirstStep = currentStep === 9;
   const isLastStep = currentStep === 8;
-
-  useEffect(() => {
-    setCompletedSteps([]);
-  }, []);
 
   return (
     <div className="flex min-h-0 flex-1 gap-6 overflow-hidden">

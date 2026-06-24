@@ -19,11 +19,12 @@ export function PublicScrollReveal({ children, className, delay = 0 }: PublicScr
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry) {
-          setVisible(entry.isIntersecting);
+        if (entry?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
         }
       },
-      { threshold: 0.2, rootMargin: "0px 0px -8% 0px" }
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
     );
 
     observer.observe(node);
@@ -38,5 +39,13 @@ export function PublicScrollReveal({ children, className, delay = 0 }: PublicScr
     >
       {children}
     </div>
+  );
+}
+
+export function withPublicReveal(content: ReactNode, delay = 0, className?: string) {
+  return (
+    <PublicScrollReveal delay={delay} className={className}>
+      {content}
+    </PublicScrollReveal>
   );
 }

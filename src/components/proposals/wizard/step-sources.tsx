@@ -2,6 +2,7 @@
 
 import { useWizardFields } from "@/hooks/use-wizard-store";
 import { useDeal, useDealCalls, useDealMessages } from "@/hooks/use-deal-store-data";
+import type { Call } from "@/types";
 import { CALL_TYPE_LABELS } from "@/types";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -60,7 +61,7 @@ export function StepSources() {
           {calls.length === 0 ? (
             <p className="text-sm text-[var(--text-secondary)]">Нет звонков по этой сделке</p>
           ) : (
-            calls.map((call) => (
+            calls.map((call: Call) => (
               <label
                 key={call.id}
                 className="flex cursor-pointer items-start gap-3 app-item p-3 transition-colors hover:bg-[var(--accent-light)]/50"

@@ -22,6 +22,27 @@
   color: var(--cp-blue);
 }
 
+.customIcon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.iconPlaceholder {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+}
+
+.placeholderIcon {
+  color: var(--cp-text-secondary);
+  opacity: 0.35;
+}
+
 .title {
   margin: 0;
   font-size: clamp(1.25rem, 2vw, 1.5rem);

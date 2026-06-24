@@ -1,9 +1,10 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { Suspense, use, useEffect } from "react";
 import Link from "next/link";
 import { useProposalsStore } from "@/stores/proposals-store";
-import { ProposalEditor } from "@/components/proposals/editor/proposal-editor";
+import { useWizardStore } from "@/stores/proposal-wizard-store";
+import { ProposalWizard } from "@/components/proposals/wizard/proposal-wizard";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Link as LinkIcon } from "@phosphor-icons/react";
 import { getPublicProposalUrl } from "@/lib/proposal-url";
@@ -12,10 +13,13 @@ interface EditProposalPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default function EditProposalPage({ params }: EditProposalPageProps) {
-  const { id } = use(params);
-  const proposals = useProposalsStore((s) => s.proposals);
-  const proposal = useMemo(() => proposals.find((p) => p.id === id), [proposals, id]);
+function EditProposalContent({ proposalId }: { proposalId: string }) {
+  const proposal = useProposalsStore((s) => s.getProposal(proposalId));
+  const initEditWizard = useWizardStore((s) => s.initEditWizard);
+
+  useEffect(() => {
+    initEditWizard(proposalId);
+  }, [initEditWizard, proposalId]);
 
   if (!proposal) {
     return (
@@ -32,15 +36,15 @@ export default function EditProposalPage({ params }: EditProposalPageProps) {
   const publicUrl = getPublicProposalUrl(proposal.slug);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+      <div className="flex shrink-0 items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" render={<Link href="/proposals" />}>
             <ArrowLeft className="size-4" />
           </Button>
           <div>
-            <h1 className="text-xl font-bold text-[var(--text-primary)]">Редактор КП</h1>
-            <p className="text-sm text-[var(--text-secondary)]">{proposal.title}</p>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">Редактор КП</h1>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">{proposal.title}</p>
           </div>
         </div>
         {proposal.status === "published" && (
@@ -55,7 +59,17 @@ export default function EditProposalPage({ params }: EditProposalPageProps) {
           </a>
         )}
       </div>
-      <ProposalEditor proposal={proposal} />
+      <ProposalWizard variant="edit" />
     </div>
+  );
+}
+
+export default function EditProposalPage({ params }: EditProposalPageProps) {
+  const { id } = use(params);
+
+  return (
+    <Suspense fallback={<div className="p-6 text-[var(--text-secondary)]">Загрузка...</div>}>
+      <EditProposalContent proposalId={id} />
+    </Suspense>
   );
 }

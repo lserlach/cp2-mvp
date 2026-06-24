@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { WIZARD_FIELD_HINTS } from "@/lib/library/form-field-hints";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { useWizardFields } from "@/hooks/use-wizard-store";
@@ -11,32 +12,39 @@ import { getPublicProposalHostLabel } from "@/lib/proposal-url";
 import {
   DEFAULT_TEMPLATE_ICON,
   TEMPLATE_ICON_OPTIONS,
-  getTemplateIcon,
   type TemplateIconId,
 } from "@/lib/proposals/template-icons";
 import { cn } from "@/lib/utils";
 import { Check } from "@phosphor-icons/react";
 
 export function StepBasics() {
-  const { mode, proposalTitle, templateDescription, templateIcon, slug, setField } = useWizardFields((s) => ({
+  const { mode, proposalTitle, templateDescription, templateIcon, slug, amoUrl, setField } = useWizardFields((s) => ({
     mode: s.mode,
     proposalTitle: s.proposalTitle,
     templateDescription: s.templateDescription,
     templateIcon: s.templateIcon,
     slug: s.slug,
+    amoUrl: s.amoUrl,
     setField: s.setField,
   }));
   const hostLabel = useMemo(() => getPublicProposalHostLabel(), []);
   const isTemplate = mode === "template";
   const selectedIconId = (templateIcon || DEFAULT_TEMPLATE_ICON) as TemplateIconId;
-  const PreviewIcon = getTemplateIcon(selectedIconId);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [slugTouched, setSlugTouched] = useState(false);
 
   const handleTitleChange = (value: string) => {
     setField("proposalTitle", value);
-    if (!isTemplate && (!slug || slug === slugify(proposalTitle))) {
-      setField("slug", slugify(value));
+
+    if (!isTemplate && !slugTouched) {
+      const nextSlug = slugify(value);
+      if (nextSlug) setField("slug", nextSlug);
     }
+  };
+
+  const handleSlugChange = (value: string) => {
+    setSlugTouched(true);
+    setField("slug", slugify(value));
   };
 
   if (isTemplate) {
@@ -49,8 +57,7 @@ export function StepBasics() {
           </p>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="template-name">Название шаблона</Label>
+        <FormField label="Название шаблона" hint={WIZARD_FIELD_HINTS.templateName}>
           <div className="flex items-center gap-3">
             <Popover open={iconPickerOpen} onOpenChange={setIconPickerOpen}>
               <PopoverTrigger
@@ -58,7 +65,11 @@ export function StepBasics() {
                 aria-label="Выбрать иконку шаблона"
                 className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-light)] text-[var(--accent-blue)] transition-colors hover:bg-[var(--accent-blue)]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)]/40"
               >
-                <PreviewIcon className="size-5" weight="duotone" />
+                {TEMPLATE_ICON_OPTIONS.map(({ id, Icon }) =>
+                  id === selectedIconId ? (
+                    <Icon key={id} className="size-5" weight="duotone" />
+                  ) : null
+                )}
               </PopoverTrigger>
               <PopoverContent align="start" side="bottom" className="w-auto p-2">
                 <div className="grid grid-cols-4 gap-1.5">
@@ -102,10 +113,9 @@ export function StepBasics() {
               placeholder="Например: Дизайн + разработка"
             />
           </div>
-        </div>
+        </FormField>
 
-        <div className="space-y-2">
-          <Label htmlFor="template-description">Описание</Label>
+        <FormField label="Описание" hint={WIZARD_FIELD_HINTS.templateDescription}>
           <Textarea
             id="template-description"
             value={templateDescription}
@@ -113,7 +123,7 @@ export function StepBasics() {
             placeholder="Кратко опишите, для каких проектов подходит шаблон"
             rows={4}
           />
-        </div>
+        </FormField>
       </div>
     );
   }
@@ -123,32 +133,40 @@ export function StepBasics() {
       <div>
         <h2 className="text-xl font-semibold text-[var(--text-primary)]">Название КП</h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Укажите название коммерческого предложения и адрес страницы
+          Укажите название коммерческого предложения, адрес страницы и ссылку на сделку в AmoCRM
         </p>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="proposal-title">Название</Label>
+      <FormField label="Название" hint={WIZARD_FIELD_HINTS.proposalTitle}>
         <Input
           id="proposal-title"
           value={proposalTitle}
           onChange={(e) => handleTitleChange(e.target.value)}
           placeholder="Например: Редизайн личного кабинета"
         />
-      </div>
+      </FormField>
 
-      <div className="space-y-2">
-        <Label htmlFor="proposal-slug">URL-адрес КП</Label>
+      <FormField label="Ссылка на AmoCRM" hint={WIZARD_FIELD_HINTS.amoUrl}>
+        <Input
+          id="proposal-amo-url"
+          type="url"
+          value={amoUrl}
+          onChange={(e) => setField("amoUrl", e.target.value)}
+          placeholder="https://example.amocrm.ru/leads/detail/12345678"
+        />
+      </FormField>
+
+      <FormField label="URL-адрес КП" hint={WIZARD_FIELD_HINTS.slug}>
         <div className="flex items-center gap-2">
           <span className="shrink-0 text-sm text-[var(--text-secondary)]">{hostLabel}/</span>
           <Input
             id="proposal-slug"
             value={slug}
-            onChange={(e) => setField("slug", slugify(e.target.value))}
-            placeholder="project-slug"
+            onChange={(e) => handleSlugChange(e.target.value)}
+            placeholder="project-00"
           />
         </div>
-      </div>
+      </FormField>
     </div>
   );
 }

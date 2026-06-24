@@ -1,11 +1,7 @@
 import type { Icon } from "@phosphor-icons/react";
-import type { ProposalType, WorkFormat } from "@/types";
+import type { BlockType, ProposalType, WorkFormat } from "@/types";
 import {
-  Briefcase,
   Code,
-  Database,
-  PenNib,
-  Sparkle,
   SlidersHorizontal,
   Stack,
   ListBullets,
@@ -15,6 +11,7 @@ import {
   RocketLaunch,
   PencilSimple,
   Article,
+  PenNib,
 } from "@phosphor-icons/react";
 
 export interface WizardStepDef {
@@ -22,19 +19,15 @@ export interface WizardStepDef {
   title: string;
   description: string;
   icon: Icon;
+  contentBlockType?: BlockType;
   skipInManual?: boolean;
   skipInAuto?: boolean;
   skipInTemplate?: boolean;
-  skipWhenDealLinked?: boolean;
-  /** Override title when mode is template */
   templateTitle?: string;
   templateDescription?: string;
 }
 
 export const WIZARD_STEPS: WizardStepDef[] = [
-  { id: 0, title: "Сделка", description: "Выбор сделки", icon: Briefcase, skipInManual: true, skipInTemplate: true, skipWhenDealLinked: true },
-  { id: 1, title: "Источники", description: "Звонки и переписка", icon: Database, skipInManual: true, skipInTemplate: true },
-  { id: 2, title: "AI-анализ", description: "Сводка по сделке", icon: Sparkle, skipInManual: true, skipInTemplate: true },
   {
     id: 9,
     title: "Название",
@@ -42,7 +35,6 @@ export const WIZARD_STEPS: WizardStepDef[] = [
     templateTitle: "О шаблоне",
     templateDescription: "Название и описание шаблона",
     icon: PencilSimple,
-    skipInAuto: true,
   },
   {
     id: 3,
@@ -51,7 +43,7 @@ export const WIZARD_STEPS: WizardStepDef[] = [
     icon: SlidersHorizontal,
     skipInTemplate: true,
   },
-  { id: 4, title: "Структура", description: "Разделы КП", templateDescription: "Разделы и контент", icon: ListBullets },
+  { id: 4, title: "Структура", description: "Разделы КП", templateDescription: "Порядок и включение разделов", icon: ListBullets },
   {
     id: 10,
     title: "Текстовое наполнение",

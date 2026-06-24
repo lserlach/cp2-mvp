@@ -20,10 +20,11 @@ import {
   type WizardTemplateVariant,
 } from "@/lib/proposals/stage-blocks";
 import type { LibraryStage, ProposalStage } from "@/types";
+import { WIZARD_FIELD_HINTS } from "@/lib/library/form-field-hints";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Check, Plus, Trash } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
@@ -347,23 +348,21 @@ export function StepTemplateVariantEditor() {
                   </div>
                 </CardHeader>
                 <CardContent className={META_CARD_CONTENT_CLASS}>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>Название</Label>
+                  <FormField label="Название" hint={WIZARD_FIELD_HINTS.variantName} className="sm:col-span-2">
                     <Input
                       value={activeVariant.name}
                       onChange={(e) => updateActiveVariantMeta({ name: e.target.value })}
                       placeholder="Например: 320 000 ₽"
                     />
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>Описание (необязательно)</Label>
+                  </FormField>
+                  <FormField label="Описание (необязательно)" hint={WIZARD_FIELD_HINTS.variantDescription} className="sm:col-span-2">
                     <Textarea
                       value={activeVariant.description}
                       onChange={(e) => updateActiveVariantMeta({ description: e.target.value })}
                       placeholder="Кратко опишите отличия варианта"
                       rows={2}
                     />
-                  </div>
+                  </FormField>
                 </CardContent>
               </Card>
             )}
@@ -429,23 +428,21 @@ export function StepTemplateVariantEditor() {
                   </div>
                 </CardHeader>
                 <CardContent className={META_CARD_CONTENT_CLASS}>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>Название</Label>
+                  <FormField label="Название" hint={WIZARD_FIELD_HINTS.blockName} className="sm:col-span-2">
                     <Input
                       value={activeBlock.name}
                       onChange={(e) => updateActiveBlockMeta({ name: e.target.value })}
                       placeholder="Например: Дизайн"
                     />
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>Описание (необязательно)</Label>
+                  </FormField>
+                  <FormField label="Описание (необязательно)" hint={WIZARD_FIELD_HINTS.blockDescription} className="sm:col-span-2">
                     <Textarea
                       value={activeBlock.description}
                       onChange={(e) => updateActiveBlockMeta({ description: e.target.value })}
                       placeholder="Кратко опишите состав блока"
                       rows={2}
                     />
-                  </div>
+                  </FormField>
                   <BlockCostRulesFields
                     stageCostCalcMode={stageCostCalcMode as StageCostCalcMode}
                     stageCostPrecision={stageCostPrecision}

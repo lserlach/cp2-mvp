@@ -6,7 +6,6 @@ import { defaultWorkStartDate } from "@/lib/proposals/payment-schedule";
 import { generateId } from "@/lib/store-utils";
 import type { DesignFirstPackage } from "@/lib/proposals/design-first";
 import { DEFAULT_SECTIONS, normalizeWizardSections } from "@/types";
-import { slugify } from "@/lib/format";
 import { getTeamIdsForProposalType } from "@/lib/proposals/team-templates";
 import { DEFAULT_TEMPLATE_ICON } from "@/lib/proposals/template-icons";
 import {
@@ -16,9 +15,12 @@ import {
 } from "@/lib/proposals/text-cp-structure";
 import type { WizardStageBlock, WizardTemplateVariant } from "@/lib/proposals/stage-blocks";
 import { STORAGE_KEYS } from "@/lib/store-utils";
-import { useDealsStore } from "@/stores/deals-store";
+import { useProposalsStore } from "@/stores/proposals-store";
+import { useSettingsStore } from "@/stores/settings-store";
+import { generateUniqueDefaultSlug } from "@/lib/proposals/default-slug";
+import { proposalToWizardState } from "@/lib/proposals/proposal-to-wizard";
 
-export type WizardMode = "auto" | "manual" | "template";
+export type WizardMode = "auto" | "manual" | "template" | "edit";
 
 export interface WizardState {
   proposalId: string | null;
@@ -68,9 +70,11 @@ export interface WizardState {
   generatedBlocks: ProposalBlock[];
   checklist: Record<string, boolean>;
   slug: string;
+  amoUrl: string;
   proposalTitle: string;
   setField: <K extends keyof WizardState>(key: K, value: WizardState[K]) => void;
   initWizard: (dealId: string | null, mode: "auto" | "manual", proposalId?: string) => void;
+  initEditWizard: (proposalId: string) => void;
   initTemplateWizard: (patch?: TemplateWizardInit) => void;
   reset: () => void;
 }
@@ -82,8 +86,8 @@ export type TemplateWizardInit = Partial<
 const initialState = {
   proposalId: null as string | null,
   dealId: null as string | null,
-  currentStep: 1,
-  mode: "auto" as WizardMode,
+  currentStep: 9,
+  mode: "manual" as WizardMode,
   editingTemplateId: null as string | null,
   templateDescription: "",
   templateIcon: DEFAULT_TEMPLATE_ICON,
@@ -141,6 +145,7 @@ const initialState = {
     link: false,
   },
   slug: "",
+  amoUrl: "",
   proposalTitle: "",
 };
 
@@ -149,16 +154,33 @@ export const useWizardStore = create<WizardState>()(
     (set) => ({
       ...initialState,
       setField: (key, value) => set({ [key]: value }),
-      initWizard: (dealId, mode, proposalId) => {
-        const deal = dealId ? useDealsStore.getState().getDeal(dealId) : undefined;
-        const slug = deal?.projectName ? slugify(deal.projectName) : "";
+      initWizard: (_dealId, mode, proposalId) => {
+        const { proposals } = useProposalsStore.getState();
+        const { defaultSlug } = useSettingsStore.getState().proposalSettings;
+        const slug = generateUniqueDefaultSlug(
+          proposals.map((proposal) => proposal.slug),
+          defaultSlug
+        );
+
         set({
           ...initialState,
-          dealId,
-          mode,
+          dealId: null,
+          mode: mode === "auto" ? "manual" : mode,
           proposalId: proposalId ?? null,
+          currentStep: 9,
           slug,
-          currentStep: mode === "manual" ? 9 : dealId ? 1 : 0,
+        });
+      },
+      initEditWizard: (proposalId) => {
+        const proposal = useProposalsStore.getState().getProposal(proposalId);
+        if (!proposal) return;
+
+        set({
+          ...initialState,
+          ...proposalToWizardState(proposal),
+          mode: "edit",
+          proposalId,
+          currentStep: 9,
         });
       },
       initTemplateWizard: (patch) => {

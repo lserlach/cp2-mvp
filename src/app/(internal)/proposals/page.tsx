@@ -3,34 +3,26 @@
 import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { isSameMonth, parseISO } from "date-fns";
 import {
-  CalendarBlank,
+  ArrowSquareOut,
   Copy,
   DotsThree,
-  Eye,
-  FilePdf,
   Files,
-  Globe,
+  FilePlus,
   PencilSimple,
-  Plus,
   Trash,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { DEMO_REFERENCE_DATE } from "@/config/demo-date";
 import { useProposalsStore } from "@/stores/proposals-store";
 import { useDealsStore } from "@/stores/deals-store";
 import { useSettingsStore } from "@/stores/settings-store";
-import { StatCard } from "@/components/shared/stat-card";
 import { ProposalStatusBadge } from "@/components/shared/status-badge";
-import { ProposalPreview } from "@/components/proposals/blocks/block-renderer";
-import { getProposalTotalDays } from "@/lib/proposals/stage-pricing";
 import { getPublicProposalUrl } from "@/lib/proposal-url";
-import { exportProposalPdf, copyToClipboard } from "@/lib/pdf/export-proposal";
+import { copyToClipboard } from "@/lib/pdf/export-proposal";
 import { PROPOSAL_STATUS_LABELS } from "@/types";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Input } from "@/components/ui/input";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -55,12 +47,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -74,32 +60,15 @@ import {
 function ProposalsPageContent() {
   const router = useRouter();
   const proposals = useProposalsStore((s) => s.proposals);
+  const getDeal = useDealsStore((s) => s.getDeal);
   const duplicateProposal = useProposalsStore((s) => s.duplicateProposal);
   const deleteProposal = useProposalsStore((s) => s.deleteProposal);
-  const recordPdfDownload = useProposalsStore((s) => s.recordPdfDownload);
-  const getDeal = useDealsStore((s) => s.getDeal);
   const domain = useSettingsStore((s) => s.proposalSettings.domain);
 
   const searchParams = useSearchParams();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState(searchParams.get("status") ?? "all");
-  const [pdfProposalId, setPdfProposalId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-
-  const pdfProposal = pdfProposalId
-    ? proposals.find((p) => p.id === pdfProposalId)
-    : undefined;
-
-  const stats = useMemo(() => {
-    const referenceDate = parseISO(DEMO_REFERENCE_DATE);
-    const drafts = proposals.filter((p) => p.status === "draft").length;
-    const published = proposals.filter((p) => p.status === "published").length;
-    const createdThisMonth = proposals.filter((p) =>
-      isSameMonth(parseISO(p.createdAt), referenceDate)
-    ).length;
-    const totalViews = proposals.reduce((sum, p) => sum + p.analytics.views, 0);
-    return { drafts, published, createdThisMonth, totalViews };
-  }, [proposals]);
 
   const filtered = useMemo(() => {
     return proposals.filter((p) => {
@@ -129,20 +98,6 @@ function ProposalsPageContent() {
     toast.success("КП удалено");
   };
 
-  const handleExportPdf = async () => {
-    if (!pdfProposal) return;
-    const ok = await exportProposalPdf("proposal-pdf-preview", `${pdfProposal.slug}.pdf`);
-    if (ok) {
-      recordPdfDownload(pdfProposal.slug);
-      setPdfProposalId(null);
-    }
-  };
-
-  const resetFilters = () => {
-    setSearch("");
-    setStatus("all");
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -156,42 +111,15 @@ function ProposalsPageContent() {
           href="/proposals/new"
           className={cn(
             buttonVariants({ size: "default" }),
-            "bg-[var(--accent-blue)] text-white hover:bg-[var(--accent-blue-hover)]"
+            "gap-1.5 bg-[var(--accent-blue)] text-white hover:bg-[var(--accent-blue-hover)]"
           )}
         >
-          <Plus size={16} className="mr-1.5" />
+          <FilePlus size={18} weight="bold" />
           Создать КП
         </Link>
       </div>
 
       <div className="app-panel space-y-6 p-4 md:p-6">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard
-            value={stats.drafts}
-            label="Черновики"
-            icon={<PencilSimple size={24} />}
-            className="base-blue-card shadow-none"
-          />
-          <StatCard
-            value={stats.published}
-            label="Опубликовано"
-            icon={<Globe size={24} />}
-            className="base-blue-card shadow-none"
-          />
-          <StatCard
-            value={stats.createdThisMonth}
-            label="КП в этом месяце"
-            icon={<CalendarBlank size={24} />}
-            className="base-blue-card shadow-none"
-          />
-          <StatCard
-            value={stats.totalViews}
-            label="Просмотров всего"
-            icon={<Eye size={24} />}
-            className="base-blue-card shadow-none"
-          />
-        </div>
-
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[220px] flex-1">
             <Input
@@ -213,31 +141,39 @@ function ProposalsPageContent() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="ghost" size="sm" onClick={resetFilters}>
-            Сбросить
-          </Button>
         </div>
 
         {filtered.length === 0 ? (
           <p className="py-12 text-center text-[var(--text-secondary)]">Нет КП по заданным фильтрам</p>
         ) : (
-          <div className="overflow-hidden">
-            <Table className="table-fixed">
+          <div className="overflow-x-auto">
+            <Table className="min-w-[1080px] table-fixed">
+              <colgroup>
+                <col style={{ width: 160 }} />
+                <col style={{ width: 280 }} />
+                <col style={{ width: 120 }} />
+                <col style={{ width: 120 }} />
+                <col style={{ width: 220 }} />
+                <col style={{ width: 132 }} />
+                <col style={{ width: 48 }} />
+              </colgroup>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[13%]">Slug</TableHead>
-                <TableHead className="w-[18%]">Сделка</TableHead>
-                <TableHead className="w-[30%]">Название</TableHead>
-                <TableHead className="w-[12%]">Статус</TableHead>
-                <TableHead className="w-[14%]">Стоимость</TableHead>
-                <TableHead className="w-[13%]">Обновлено</TableHead>
-                <TableHead className="w-10" />
+                <TableHead>Slug</TableHead>
+                <TableHead>Название</TableHead>
+                <TableHead>Статус</TableHead>
+                <TableHead>Стоимость</TableHead>
+                <TableHead>Сделка</TableHead>
+                <TableHead>Обновлено</TableHead>
+                <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map((proposal) => {
-                const deal = proposal.dealId ? getDeal(proposal.dealId) : undefined;
                 const editHref = `/proposals/${proposal.id}/edit`;
+                const deal = proposal.dealId ? getDeal(proposal.dealId) : undefined;
+                const amoLink = deal?.amoUrl ?? proposal.amoUrl;
+                const amoLabel = deal?.projectName || deal?.clientName || "AmoCRM";
 
                 return (
                   <TableRow
@@ -245,30 +181,34 @@ function ProposalsPageContent() {
                     className="cursor-pointer hover:bg-[var(--accent-light)]/70"
                     onClick={() => router.push(editHref)}
                   >
-                    <TableCell className="max-w-0 truncate text-sm font-mono text-[var(--text-secondary)]">
+                    <TableCell className="truncate text-sm font-mono text-[var(--text-secondary)]">
                       {proposal.slug}
                     </TableCell>
-                    <TableCell className="max-w-0 truncate text-sm" onClick={(e) => e.stopPropagation()}>
-                      {deal ? (
-                        <Link
-                          href={`/deals/${deal.id}`}
-                          className="block truncate text-[var(--accent-blue)] hover:underline"
-                        >
-                          {deal.projectName}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="max-w-0 truncate font-medium text-[var(--text-primary)]">
+                    <TableCell className="truncate font-medium text-[var(--text-primary)]">
                       {proposal.title}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <ProposalStatusBadge status={proposal.status} />
                     </TableCell>
-                    <TableCell className="text-sm">{formatCurrency(proposal.totalCost)}</TableCell>
-                    <TableCell className="text-sm">{formatDate(proposal.updatedAt)}</TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
+                    <TableCell className="whitespace-nowrap text-sm">{formatCurrency(proposal.totalCost)}</TableCell>
+                    <TableCell className="truncate" onClick={(e) => e.stopPropagation()}>
+                      {amoLink ? (
+                        <a
+                          href={amoLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex max-w-full items-center gap-1 text-sm text-[var(--accent-blue)] hover:underline"
+                          title={`Открыть сделку в AmoCRM — ${amoLabel}`}
+                        >
+                          <span className="truncate">{amoLabel}</span>
+                          <ArrowSquareOut size={14} className="shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="text-sm text-[var(--text-secondary)]">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">{formatDate(proposal.updatedAt)}</TableCell>
+                    <TableCell className="w-12 px-2" onClick={(e) => e.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}>
                           <DotsThree size={18} />
@@ -279,16 +219,12 @@ function ProposalsPageContent() {
                             Редактировать
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => window.open(`/${proposal.slug}`, "_blank")}>
-                            <Eye size={14} className="mr-2" />
-                            Открыть публичную страницу
+                            <ArrowSquareOut size={14} className="mr-2" />
+                            Открыть КП
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleCopyLink(proposal.slug)}>
                             <Copy size={14} className="mr-2" />
                             Копировать ссылку
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setPdfProposalId(proposal.id)}>
-                            <FilePdf size={14} className="mr-2" />
-                            Скачать PDF
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleDuplicate(proposal.id)}>
                             <Files size={14} className="mr-2" />
@@ -313,38 +249,6 @@ function ProposalsPageContent() {
           </div>
         )}
       </div>
-
-      <Dialog open={!!pdfProposal} onOpenChange={(open) => !open && setPdfProposalId(null)}>
-        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Экспорт PDF — {pdfProposal?.title}</DialogTitle>
-          </DialogHeader>
-          {pdfProposal && (
-            <div className="space-y-4">
-              <div id="proposal-pdf-preview" className="rounded-[var(--radius-card)] border border-[var(--border-custom)] p-6">
-                <ProposalPreview
-                  blocks={pdfProposal.blocks}
-                  stages={pdfProposal.stages}
-                  totalCost={pdfProposal.totalCost}
-                  totalDays={getProposalTotalDays(pdfProposal)}
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setPdfProposalId(null)}>
-                  Отмена
-                </Button>
-                <Button
-                  className="bg-[var(--accent-blue)] hover:bg-[var(--accent-blue-hover)]"
-                  onClick={handleExportPdf}
-                >
-                  <FilePdf size={16} className="mr-1.5" />
-                  Сформировать PDF
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
 
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent>

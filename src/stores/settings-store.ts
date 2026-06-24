@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { CompanySettings, ProposalSettings } from "@/types";
+import type { CompanySettings, NotionIntegrationSettings, ProposalSettings } from "@/types";
 import { STORAGE_KEYS, resetStorageKeys } from "@/lib/store-utils";
 import { useDealsStore } from "./deals-store";
 import { useTasksStore } from "./tasks-store";
@@ -27,17 +27,23 @@ const defaultProposalSettings: ProposalSettings = {
   defaultPaymentScheduleId: "pay-1",
   defaultContacts: "hello@makedifference.ru",
   autoCreatePdf: true,
-  createSeoTask: true,
+  createSeoTask: false,
+};
+
+const defaultNotionIntegration: NotionIntegrationSettings = {
+  enabled: false,
+  workspaceUrl: "",
 };
 
 interface SettingsState {
   company: CompanySettings;
   proposalSettings: ProposalSettings;
+  notionIntegration: NotionIntegrationSettings;
   updateCompany: (data: Partial<CompanySettings>) => void;
   updateProposalSettings: (data: Partial<ProposalSettings>) => void;
+  updateNotionIntegration: (data: Partial<NotionIntegrationSettings>) => void;
   resetAllData: () => void;
   reloadSeedData: () => void;
-  clearAIChats: () => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -45,9 +51,12 @@ export const useSettingsStore = create<SettingsState>()(
     (set) => ({
       company: defaultCompany,
       proposalSettings: defaultProposalSettings,
+      notionIntegration: defaultNotionIntegration,
       updateCompany: (data) => set((s) => ({ company: { ...s.company, ...data } })),
       updateProposalSettings: (data) =>
         set((s) => ({ proposalSettings: { ...s.proposalSettings, ...data } })),
+      updateNotionIntegration: (data) =>
+        set((s) => ({ notionIntegration: { ...s.notionIntegration, ...data } })),
       resetAllData: () => {
         resetStorageKeys([
           STORAGE_KEYS.deals,
@@ -71,9 +80,6 @@ export const useSettingsStore = create<SettingsState>()(
         useCallsStore.getState().reset();
         useProposalsStore.getState().reset();
         useLibraryStore.getState().reset();
-      },
-      clearAIChats: () => {
-        useAssistantStore.getState().clearAllChats();
       },
     }),
     { name: STORAGE_KEYS.settings, skipHydration: true }

@@ -167,33 +167,15 @@ export function applyTextCpPlaceholders(text: string, context: TextCpStructureCo
 }
 
 export function buildTextCpStructureContext(
-  dealId: string | null,
+  _dealId: string | null,
   fallback: Pick<TextCpStructureContext, "clientName" | "projectName">
 ): TextCpStructureContext {
-  if (!dealId) {
-    return {
-      clientName: fallback.clientName || "Клиент",
-      projectName: fallback.projectName || "Проект",
-      workFormat: "Design-first подход с прозрачными этапами",
-      clientWants: "цифровой продукт под задачи бизнеса",
-      mainFunctionality: "ключевой функционал проекта",
-    };
-  }
-
-  const { useDealsStore } = require("@/stores/deals-store") as typeof import("@/stores/deals-store");
-  const store = useDealsStore.getState();
-  const deal = store.getDeal(dealId);
-  const storedSummary = store.getDealSummary(dealId);
-  const summary = storedSummary ?? require("@/lib/ai/simulator").analyzeDeal(dealId);
-
   return {
-    clientName: deal?.clientName ?? fallback.clientName ?? "Клиент",
-    projectName: deal?.projectName ?? fallback.projectName ?? "Проект",
-    workFormat: summary.workFormat,
-    clientWants: summary.clientWants,
-    mainFunctionality: summary.mainFunctionality,
-    budgetHint: summary.budgetHint,
-    timelineHint: summary.timelineHint,
+    clientName: fallback.clientName || "Клиент",
+    projectName: fallback.projectName || "Проект",
+    workFormat: "Design-first подход с прозрачными этапами",
+    clientWants: "цифровой продукт под задачи бизнеса",
+    mainFunctionality: "ключевой функционал проекта",
   };
 }
 

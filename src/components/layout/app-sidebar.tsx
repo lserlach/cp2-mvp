@@ -2,28 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  House,
-  Briefcase,
-  FileText,
-  Robot,
-  Books,
-  Gear,
-  SidebarSimple,
-} from "@phosphor-icons/react";
+import { Books, FileText, Gear, SidebarSimple } from "@phosphor-icons/react";
 import { branding } from "@/config/branding";
 import { mainNavigation } from "@/config/navigation";
 import { useAppStore } from "@/stores/app-store";
-import { useTasksStore } from "@/stores/tasks-store";
-import { useDealsStore } from "@/stores/deals-store";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { MakeDiffLogo } from "@/components/shared/makediff-logo";
 
 const iconMap = {
-  House,
-  Briefcase,
   FileText,
-  Robot,
   Books,
   Gear,
 };
@@ -32,10 +20,6 @@ export function AppSidebar() {
   const pathname = usePathname();
   const collapsed = useAppStore((s) => s.sidebarCollapsed);
   const setCollapsed = useAppStore((s) => s.setSidebarCollapsed);
-  const tasks = useTasksStore((s) => s.tasks);
-  const deals = useDealsStore((s) => s.deals);
-  const pendingTasks = tasks.filter((t) => t.status === "pending" || t.status === "in_progress").length;
-  const unreadDeals = deals.filter((d) => d.hasUnreadMessage).length;
 
   return (
     <aside
@@ -44,13 +28,25 @@ export function AppSidebar() {
         collapsed ? "w-[72px]" : "w-[240px]"
       )}
     >
-      <nav className="flex-1 overflow-y-auto p-3 pt-4 space-y-1">
+      <div
+        className={cn(
+          "shrink-0 border-b border-[var(--border-custom)] p-3",
+          collapsed ? "flex justify-center" : "flex items-center"
+        )}
+      >
+        <Link
+          href="/proposals"
+          className={cn("flex shrink-0 items-center", collapsed && "justify-center")}
+          aria-label="MakeDiff Sales Hub"
+        >
+          <MakeDiffLogo variant={collapsed ? "mark" : "full"} className={collapsed ? "h-5" : "h-7"} />
+        </Link>
+      </div>
+
+      <nav className="flex-1 overflow-y-auto p-3 space-y-1">
         {mainNavigation.map((item) => {
           const Icon = iconMap[item.iconName];
           const active = pathname === item.href || pathname.startsWith(item.href + "/");
-          const badge =
-            item.href === "/deals" ? unreadDeals :
-            item.href === "/dashboard" ? pendingTasks : 0;
 
           return (
             <Link
@@ -65,11 +61,6 @@ export function AppSidebar() {
             >
               <Icon size={20} weight={active ? "fill" : "regular"} className={active ? "text-[var(--accent-blue)]" : ""} />
               {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-              {!collapsed && badge > 0 && (
-                <span className="rounded-full bg-[image:var(--gradient-button)] px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                  {badge}
-                </span>
-              )}
             </Link>
           );
         })}

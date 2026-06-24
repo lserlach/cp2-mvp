@@ -3,7 +3,6 @@
 import { useMemo, useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useLibraryStore } from "@/stores/library-store";
-import { useDeal } from "@/hooks/use-deal-store-data";
 import type { DesignFirstPackage } from "@/lib/proposals/design-first";
 import {
   buildDesignFirstStages,
@@ -18,8 +17,9 @@ import {
 import { resolveServiceTemplateVariants, normalizeTemplateVariant, countVariantStages } from "@/lib/proposals/template-variants";
 import { getTeamIdsForProposalType } from "@/lib/proposals/team-templates";
 import { DEFAULT_SECTIONS, normalizeWizardSections } from "@/types";
+import { WIZARD_FIELD_HINTS } from "@/lib/library/form-field-hints";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import {
   DESIGN_DEVELOPMENT_FORMATS,
@@ -61,7 +61,6 @@ function SelectionCheck() {
 
 export function StepTypeFormat() {
   const {
-    dealId,
     mode,
     proposalType,
     workFormat,
@@ -72,7 +71,6 @@ export function StepTypeFormat() {
     wizardStages,
     setField,
   } = useWizardFields((s) => ({
-    dealId: s.dealId,
     mode: s.mode,
     proposalType: s.proposalType,
     workFormat: s.workFormat,
@@ -84,17 +82,18 @@ export function StepTypeFormat() {
     setField: s.setField,
   }));
 
-  const { templates, libraryStages, employees, contentBlocks } = useLibraryStore(
+  const { templates, libraryStages, employees, contentBlocks, contentCards, mediaAssets } = useLibraryStore(
     useShallow((s) => ({
       templates: s.templates,
       libraryStages: s.stages,
       employees: s.employees,
       contentBlocks: s.contentBlocks,
+      contentCards: s.contentCards,
+      mediaAssets: s.mediaAssets,
     }))
   );
 
-  const deal = useDeal(dealId);
-  const displaySlug = slug || (deal?.projectName ? slugify(deal.projectName) : "");
+  const displaySlug = slug;
   const hostLabel = useMemo(() => getPublicProposalHostLabel(), []);
 
   const normalizedTemplates = useMemo(
@@ -152,6 +151,8 @@ export function StepTypeFormat() {
       stages: libraryStages,
       employees,
       contentBlocks,
+      contentCards,
+      mediaAssets,
     }, resolvedVariantId);
 
     Object.entries(patch).forEach(([key, value]) => {
@@ -377,18 +378,17 @@ export function StepTypeFormat() {
       )}
 
       {mode !== "manual" && (
-        <div className="space-y-2">
-          <Label htmlFor="slug">URL-адрес КП</Label>
+        <FormField label="URL-адрес КП" hint={WIZARD_FIELD_HINTS.slug}>
           <div className="flex items-center gap-2">
             <span className="text-sm text-[var(--text-secondary)]">{hostLabel}/</span>
             <Input
               id="slug"
               value={displaySlug}
               onChange={(e) => setField("slug", slugify(e.target.value))}
-              placeholder="project-slug"
+              placeholder="project-00"
             />
           </div>
-        </div>
+        </FormField>
       )}
     </div>
   );

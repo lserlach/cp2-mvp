@@ -9,9 +9,10 @@ import {
   createEmptyCustomPaymentRow,
   type CustomPaymentRow,
 } from "@/lib/proposals/payment-schedule";
+import { WIZARD_FIELD_HINTS } from "@/lib/library/form-field-hints";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Plus, Trash } from "@phosphor-icons/react";
 
@@ -99,26 +100,26 @@ export function PaymentScheduleFields({
       )}
 
       {showWorkStartDate && (
-        <div className="space-y-2 rounded-[var(--radius-control)] bg-white p-3">
-          <Label htmlFor="work-start-date">Примерная дата начала работ</Label>
+        <FormField label="Дата начала работ" hint={WIZARD_FIELD_HINTS.workStartDate} className="rounded-[var(--radius-control)] bg-white p-3">
           <Input
             id="work-start-date"
             type="date"
             value={workStartDate}
             onChange={(e) => onWorkStartDateChange(e.target.value)}
           />
-        </div>
+        </FormField>
       )}
 
       {format === "custom" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label>Индивидуальный график</Label>
-            <Button type="button" size="sm" variant="outline" onClick={addCustomRow}>
-              <Plus className="size-4" />
-              Добавить платёж
-            </Button>
-          </div>
+          <FormField label="Индивидуальный график" hint={WIZARD_FIELD_HINTS.customSchedule}>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={addCustomRow}>
+                <Plus className="size-4" />
+                Добавить платёж
+              </Button>
+            </div>
+          </FormField>
 
           {stages.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -146,16 +147,14 @@ export function PaymentScheduleFields({
                   key={row.id}
                   className="grid gap-2 rounded-[var(--radius-control)] bg-white p-3 sm:grid-cols-[140px_140px_1fr_auto]"
                 >
-                  <div className="space-y-1">
-                    <Label className="text-xs">Дата</Label>
+                  <FormField label="Дата" hint={WIZARD_FIELD_HINTS.paymentDate}>
                     <Input
                       type="date"
                       value={row.date}
                       onChange={(e) => updateCustomRow(row.id, { date: e.target.value })}
                     />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Сумма, ₽</Label>
+                  </FormField>
+                  <FormField label="Сумма, ₽" hint={WIZARD_FIELD_HINTS.paymentAmount}>
                     <Input
                       type="number"
                       min={0}
@@ -163,15 +162,14 @@ export function PaymentScheduleFields({
                       value={row.amount || ""}
                       onChange={(e) => updateCustomRow(row.id, { amount: Math.max(0, Number(e.target.value) || 0) })}
                     />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">За что</Label>
+                  </FormField>
+                  <FormField label="За что" hint={WIZARD_FIELD_HINTS.paymentPurpose}>
                     <Input
                       value={row.label}
                       onChange={(e) => updateCustomRow(row.id, { label: e.target.value })}
                       placeholder="Например: этап «Дизайн»"
                     />
-                  </div>
+                  </FormField>
                   <div className="flex items-end">
                     <Button
                       type="button"
@@ -193,12 +191,13 @@ export function PaymentScheduleFields({
 
       {previewRows.length > 0 && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label>График платежей</Label>
+        <FormField label="График платежей" hint={WIZARD_FIELD_HINTS.paymentSchedule}>
+          <div className="flex items-center justify-end gap-2">
             <span className="text-xs font-medium text-[var(--text-primary)]">
               Итого: {formatCurrency(totalAmount)}
             </span>
           </div>
+        </FormField>
           <div className="overflow-hidden rounded-[var(--radius-control)] bg-white">
             <div className="grid grid-cols-[120px_1fr_120px] gap-3 px-3 py-2 text-xs font-medium text-[var(--text-secondary)]">
               <span>Дата</span>

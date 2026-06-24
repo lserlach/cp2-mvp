@@ -1,6 +1,9 @@
 "use client";
 
-import type { ProposalStage } from "@/types";
+import { useMemo, useState } from "react";
+import type { PaymentScheduleFormat, ProposalStage, ContactCard } from "@/types";
+import type { CustomPaymentRow } from "@/lib/proposals/payment-schedule";
+import { buildPaymentScheduleRows } from "@/lib/proposals/payment-schedule";
 import { formatCurrency } from "@/lib/format";
 import {
   getGroupCostHeading,
@@ -12,6 +15,8 @@ import {
   type StageCostPrecision,
 } from "@/lib/proposals/stage-pricing";
 import { PublicStageCard } from "@/components/proposals/public/public-stage-card";
+import { PublicPricingCartSummary } from "@/components/proposals/public/public-pricing-cart-summary";
+import { PublicPricingCheckoutDialog } from "@/components/proposals/public/public-pricing-checkout-dialog";
 import styles from "./public-pricing-stages.module.css";
 
 interface PricingStageGroup {
@@ -27,15 +32,16 @@ interface PublicPricingStagesProps {
   flatStages: ProposalStage[];
   defaultStageCostPrecision: StageCostPrecision;
   showGroupSummaries: boolean;
-}
-
-function getStageCountLabel(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-
-  if (mod10 === 1 && mod100 !== 11) return "этап";
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return "этапа";
-  return "этапов";
+  totalCost: number;
+  subtotalCost: number;
+  discountAmount: number;
+  totalDays: number;
+  proposalTitle: string;
+  proposalSlug: string;
+  workStartDate?: string;
+  paymentScheduleFormat?: PaymentScheduleFormat;
+  customPaymentRows?: CustomPaymentRow[];
+  contacts?: ContactCard[];
 }
 
 function PublicGroupSummary({
@@ -94,68 +100,131 @@ export function PublicPricingStages({
   flatStages,
   defaultStageCostPrecision,
   showGroupSummaries,
+  totalCost,
+  subtotalCost,
+  discountAmount,
+  totalDays,
+  proposalTitle,
+  proposalSlug,
+  workStartDate,
+  paymentScheduleFormat,
+  customPaymentRows,
+  contacts = [],
 }: PublicPricingStagesProps) {
-  const stageCount =
-    stageGroups.length > 0
-      ? stageGroups.reduce((sum, group) => sum + group.stages.length, 0)
-      : flatStages.length;
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
-  let stageIndex = 0;
+  const checkoutStages = useMemo(() => {
+    if (stageGroups.length > 0) {
+      return stageGroups.flatMap((group) => group.stages);
+    }
+    return flatStages;
+  }, [flatStages, stageGroups]);
+
+  const paymentSchedule = useMemo(
+    () =>
+      buildPaymentScheduleRows({
+        format: paymentScheduleFormat ?? "fifty_fifty",
+        workStartDate: workStartDate ?? "",
+        stages: checkoutStages,
+        customRows: customPaymentRows ?? [],
+      }),
+    [checkoutStages, customPaymentRows, paymentScheduleFormat, workStartDate]
+  );
+
+  const firstPayment = paymentSchedule[0];
+
+  const stageIndexById = useMemo(() => {
+    const indexById = new Map<string, number>();
+    let index = 0;
+
+    if (stageGroups.length > 0) {
+      for (const group of stageGroups) {
+        for (const stage of group.stages) {
+          indexById.set(stage.id, index);
+          index += 1;
+        }
+      }
+      return indexById;
+    }
+
+    flatStages.forEach((stage, stageIndex) => {
+      indexById.set(stage.id, stageIndex);
+    });
+
+    return indexById;
+  }, [flatStages, stageGroups]);
 
   return (
-    <div className={styles.layout}>
-      <aside className={styles.aside}>
-        <div>
-          <h3 className={styles.title}>{title}</h3>
+    <>
+      <div className={styles.layout}>
+        <div className={styles.main}>
+          <header className={styles.header}>
+            <h3 className={styles.title}>{title}</h3>
+          </header>
+
+          <div className={styles.stages}>
+            {stageGroups.length > 0 ? (
+              stageGroups.map((group) => {
+                const groupPrecision = group.stageCostPrecision ?? defaultStageCostPrecision;
+
+                return (
+                  <div key={group.id} className={styles.group}>
+                    {group.name ? <h4 className={styles.groupTitle}>{group.name}</h4> : null}
+
+                    <div className={styles.groupStages}>
+                      {group.stages.map((stage) =>
+                        renderStageCard(stage, stageIndexById.get(stage.id) ?? 0, groupPrecision)
+                      )}
+                    </div>
+
+                    {showGroupSummaries && group.stages.length > 0 ? (
+                      <div className={styles.summary}>
+                        <PublicGroupSummary stages={group.stages} precision={groupPrecision} />
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })
+            ) : (
+              <div className={styles.groupStages}>
+                {flatStages.map((stage) =>
+                  renderStageCard(
+                    stage,
+                    stageIndexById.get(stage.id) ?? 0,
+                    defaultStageCostPrecision
+                  )
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
-        <p className={styles.lead}>
-          {stageCount} {getStageCountLabel(stageCount)} — состав, сроки и результат каждого блока
-          работ.
-        </p>
-      </aside>
-
-      <div className={styles.stages}>
-        {stageGroups.length > 0 ? (
-          stageGroups.map((group) => {
-            const groupPrecision = group.stageCostPrecision ?? defaultStageCostPrecision;
-
-            return (
-              <div key={group.id} className={styles.group}>
-                {group.name ? <h4 className={styles.groupTitle}>{group.name}</h4> : null}
-
-                <div className={styles.groupStages}>
-                  {group.stages.map((stage) => {
-                    const card = renderStageCard(stage, stageIndex, groupPrecision);
-                    stageIndex += 1;
-                    return card;
-                  })}
-                </div>
-
-                {showGroupSummaries && group.stages.length > 0 ? (
-                  <div className={styles.summary}>
-                    <PublicGroupSummary stages={group.stages} precision={groupPrecision} />
-                  </div>
-                ) : null}
-              </div>
-            );
-          })
-        ) : (
-          <div className={styles.groupStages}>
-            {flatStages.map((stage) => {
-              const card = renderStageCard(stage, stageIndex, defaultStageCostPrecision);
-              stageIndex += 1;
-              return card;
-            })}
-          </div>
-        )}
-
-        {!showGroupSummaries && flatStages.length > 0 ? (
-          <div className={styles.totals}>
-            <PublicGroupSummary stages={flatStages} precision={defaultStageCostPrecision} />
-          </div>
-        ) : null}
+        <aside className={styles.cart}>
+          <PublicPricingCartSummary
+            totalCost={totalCost}
+            subtotalCost={subtotalCost}
+            discountAmount={discountAmount}
+            totalDays={totalDays}
+            stageCostPrecision={defaultStageCostPrecision}
+            firstPaymentAmount={firstPayment?.amount}
+            firstPaymentLabel={firstPayment?.label}
+            contacts={contacts}
+            onBuyClick={() => setCheckoutOpen(true)}
+          />
+        </aside>
       </div>
-    </div>
+
+      <PublicPricingCheckoutDialog
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        proposalSlug={proposalSlug}
+        proposalTitle={proposalTitle}
+        totalCost={totalCost}
+        stages={checkoutStages}
+        workStartDate={workStartDate}
+        paymentScheduleFormat={paymentScheduleFormat}
+        customPaymentRows={customPaymentRows}
+      />
+    </>
   );
 }

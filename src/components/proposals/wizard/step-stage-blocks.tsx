@@ -19,10 +19,11 @@ import {
   type WizardStageBlock,
 } from "@/lib/proposals/stage-blocks";
 import type { ProposalStage, LibraryStage } from "@/types";
+import { WIZARD_FIELD_HINTS } from "@/lib/library/form-field-hints";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Check, Plus, Trash } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
@@ -52,7 +53,6 @@ export function StepStageBlocks({ mode = "template", hideCostCalcCard = false }:
     stageCostCalcMode,
     stageCostPrecision,
     hourlyRate,
-    discountEnabled,
     discountType,
     discountValue,
     setField,
@@ -63,7 +63,6 @@ export function StepStageBlocks({ mode = "template", hideCostCalcCard = false }:
     stageCostCalcMode: s.stageCostCalcMode,
     stageCostPrecision: s.stageCostPrecision,
     hourlyRate: s.hourlyRate,
-    discountEnabled: s.discountEnabled,
     discountType: s.discountType,
     discountValue: s.discountValue,
     setField: s.setField,
@@ -82,7 +81,7 @@ export function StepStageBlocks({ mode = "template", hideCostCalcCard = false }:
     [blocks, activeBlockId, workingStages]
   );
 
-  const { totalCost, totalDays, allStages } = useMemo(
+  const { totalDays, allStages } = useMemo(
     () => calcStageBlocksTotals(syncedBlocks),
     [syncedBlocks]
   );
@@ -229,8 +228,8 @@ export function StepStageBlocks({ mode = "template", hideCostCalcCard = false }:
 
   const sortedStages = [...workingStages].sort((a, b) => a.order - b.order);
 
-  const discount = discountEnabled && discountValue > 0 ? { type: discountType, value: discountValue } : null;
-  const { subtotal, discountAmount } = calcPricingTotals(allStages, discount);
+  const discount = discountValue > 0 ? { type: discountType, value: discountValue } : null;
+  const { subtotal, discountAmount, total: discountedTotal } = calcPricingTotals(allStages, discount);
 
   return (
     <div className="flex min-h-full flex-col gap-4">
@@ -327,23 +326,21 @@ export function StepStageBlocks({ mode = "template", hideCostCalcCard = false }:
                   </div>
                 </CardHeader>
                 <CardContent className={META_CARD_CONTENT_CLASS}>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>Название</Label>
+                  <FormField label="Название" hint={WIZARD_FIELD_HINTS.blockName} className="sm:col-span-2">
                     <Input
                       value={activeBlock.name}
                       onChange={(e) => updateActiveBlockMeta({ name: e.target.value })}
                       placeholder="Например: Дизайн"
                     />
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>Описание (необязательно)</Label>
+                  </FormField>
+                  <FormField label="Описание (необязательно)" hint={WIZARD_FIELD_HINTS.blockDescription} className="sm:col-span-2">
                     <Textarea
                       value={activeBlock.description}
                       onChange={(e) => updateActiveBlockMeta({ description: e.target.value })}
                       placeholder="Кратко опишите состав блока"
                       rows={2}
                     />
-                  </div>
+                  </FormField>
                   <BlockCostRulesFields
                     stageCostCalcMode={stageCostCalcMode as StageCostCalcMode}
                     stageCostPrecision={stageCostPrecision}
@@ -354,14 +351,15 @@ export function StepStageBlocks({ mode = "template", hideCostCalcCard = false }:
                     discount={
                       !isTemplate
                         ? {
-                            enabled: discountEnabled,
                             type: discountType,
                             value: discountValue,
                             discountAmount,
                             subtotal,
-                            onEnabledChange: (enabled) => setField("discountEnabled", enabled),
                             onTypeChange: (type) => setField("discountType", type),
-                            onValueChange: (value) => setField("discountValue", value),
+                            onValueChange: (value) => {
+                              setField("discountValue", value);
+                              setField("discountEnabled", value > 0);
+                            },
                           }
                         : undefined
                     }
@@ -434,7 +432,12 @@ export function StepStageBlocks({ mode = "template", hideCostCalcCard = false }:
               </div>
               <div className="rounded-xl bg-[var(--accent-light)] px-3 py-2.5">
                 <p className="text-xs text-[var(--text-secondary)]">{getStageCostTotalLabel(stageCostPrecision)}</p>
-                <p className="text-lg font-bold text-[var(--accent-blue)]">{formatCurrency(totalCost)}</p>
+                <p className="text-lg font-bold text-[var(--accent-blue)]">{formatCurrency(discountedTotal)}</p>
+                {discountAmount > 0 && (
+                  <p className="text-[10px] text-[var(--text-secondary)] line-through">
+                    {formatCurrency(subtotal)}
+                  </p>
+                )}
               </div>
             </div>
           </div>

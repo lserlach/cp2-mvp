@@ -30,6 +30,7 @@ import { DotsSixVertical, Plus, Trash } from "@phosphor-icons/react";
 interface TextCpBlockEditorProps {
   blocks: TextCpStructureBlock[];
   onChange: (blocks: TextCpStructureBlock[]) => void;
+  showHeaderActions?: boolean;
 }
 
 function SortableTextCpBlock({
@@ -93,7 +94,11 @@ function SortableTextCpBlock({
   );
 }
 
-export function TextCpBlockEditor({ blocks, onChange }: TextCpBlockEditorProps) {
+export function TextCpBlockEditor({
+  blocks,
+  onChange,
+  showHeaderActions = true,
+}: TextCpBlockEditorProps) {
   const sorted = normalizeTextCpBlockOrders(blocks);
 
   const sensors = useSensors(
@@ -135,22 +140,24 @@ export function TextCpBlockEditor({ blocks, onChange }: TextCpBlockEditorProps) 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" onClick={addBlock}>
-          <Plus className="size-4" />
-          Добавить текстовый блок
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="text-[var(--text-secondary)]"
-          onClick={() => commit([])}
-        >
-          <Trash className="size-4" />
-          Удалить все
-        </Button>
-      </div>
+      {showHeaderActions ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" onClick={addBlock}>
+            <Plus className="size-4" />
+            Добавить текстовый блок
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-[var(--text-secondary)]"
+            onClick={() => commit([])}
+          >
+            <Trash className="size-4" />
+            Удалить все
+          </Button>
+        </div>
+      ) : null}
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={sorted.map((block) => block.id)} strategy={verticalListSortingStrategy}>

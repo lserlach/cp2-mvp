@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import type { Employee } from "@/types";
 import { resolveTeamPhoto } from "@/lib/proposals/team-photos";
 import styles from "./public-team-grid.module.css";
@@ -11,7 +12,10 @@ interface PublicTeamGridProps {
 }
 
 const TEAM_SIZE_LABEL = "30+";
-const MARQUEE_SPEED_PX_PER_SEC = 42;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
 
 function getInitials(name: string): string {
   return name
@@ -71,61 +75,109 @@ function TeamMemberCard({ member }: { member: Employee }) {
   );
 }
 
-function TeamSlides({
-  members,
-  ariaHidden = false,
-  keyPrefix,
-}: {
-  members: Employee[];
-  ariaHidden?: boolean;
-  keyPrefix: string;
-}) {
-  return (
-    <div className={styles.marqueeGroup} aria-hidden={ariaHidden || undefined}>
-      <TeamIntroCard key={`${keyPrefix}-intro`} />
-      {members.map((member) => (
-        <TeamMemberCard key={`${keyPrefix}-${member.id}`} member={member} />
-      ))}
-    </div>
-  );
-}
-
 export function PublicTeamGrid({ members, title }: PublicTeamGridProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const [durationSec, setDurationSec] = useState(48);
+  const [translateX, setTranslateX] = useState(0);
+  const [maxScroll, setMaxScroll] = useState(0);
+
+  const updateMetrics = useCallback(() => {
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+
+    if (!viewport || !track) return;
+
+    const nextMaxScroll = Math.max(0, track.scrollWidth - viewport.clientWidth);
+    setMaxScroll(nextMaxScroll);
+    setTranslateX((prev) => clamp(prev, -nextMaxScroll, 0));
+  }, []);
 
   useEffect(() => {
+    updateMetrics();
+
+    const viewport = viewportRef.current;
     const track = trackRef.current;
-    if (!track) return;
+    if (!viewport || !track) return;
 
-    const updateDuration = () => {
-      const loopWidth = track.scrollWidth / 2;
-      setDurationSec(Math.max(24, loopWidth / MARQUEE_SPEED_PX_PER_SEC));
+    const resizeObserver = new ResizeObserver(updateMetrics);
+    resizeObserver.observe(viewport);
+    resizeObserver.observe(track);
+
+    window.addEventListener("resize", updateMetrics);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateMetrics);
     };
+  }, [members.length, updateMetrics]);
 
-    updateDuration();
+  const getStep = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return 0;
 
-    const observer = new ResizeObserver(updateDuration);
-    observer.observe(track);
-    return () => observer.disconnect();
-  }, [members.length]);
+    const firstSlide = track.firstElementChild as HTMLElement | null;
+    if (!firstSlide) return 0;
+
+    const slideWidth = firstSlide.offsetWidth;
+    const gap = Number.parseFloat(getComputedStyle(track).gap) || 20;
+    return slideWidth + gap;
+  }, []);
+
+  const shift = useCallback(
+    (direction: -1 | 1) => {
+      const step = getStep();
+      if (step <= 0) return;
+
+      setTranslateX((prev) => clamp(prev - direction * step, -maxScroll, 0));
+    },
+    [getStep, maxScroll]
+  );
+
+  const canShiftPrev = translateX < 0;
+  const canShiftNext = translateX > -maxScroll;
+  const showNav = maxScroll > 0;
 
   return (
     <div className={styles.root}>
-      {title ? (
-        <div className={styles.header}>
-          <h3 className={styles.title}>{title}</h3>
-        </div>
-      ) : null}
+      <div className={styles.header}>
+        {title ? <h3 className={styles.title}>{title}</h3> : null}
 
-      <div className={styles.viewport}>
-        <div
-          ref={trackRef}
-          className={styles.marqueeTrack}
-          style={{ "--marquee-duration": `${durationSec}s` } as CSSProperties}
-        >
-          <TeamSlides members={members} keyPrefix="team-a" />
-          <TeamSlides members={members} ariaHidden keyPrefix="team-b" />
+        {showNav ? (
+          <div className={styles.nav} role="group" aria-label="Навигация по команде">
+            <button
+              type="button"
+              className={styles.navButton}
+              aria-label="Предыдущие карточки"
+              disabled={!canShiftPrev}
+              onClick={() => shift(-1)}
+            >
+              <CaretLeft size={16} weight="bold" />
+            </button>
+            <button
+              type="button"
+              className={styles.navButton}
+              aria-label="Следующие карточки"
+              disabled={!canShiftNext}
+              onClick={() => shift(1)}
+            >
+              <CaretRight size={16} weight="bold" />
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      <div className={styles.carousel}>
+        <div ref={viewportRef} className={styles.viewport}>
+          <div
+            ref={trackRef}
+            className={styles.track}
+            style={{ transform: `translate3d(${translateX}px, 0, 0)` }}
+          >
+            <TeamIntroCard />
+            {members.map((member) => (
+              <TeamMemberCard key={member.id} member={member} />
+            ))}
+          </div>
         </div>
       </div>
     </div>

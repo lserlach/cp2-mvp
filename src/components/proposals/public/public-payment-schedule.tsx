@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   addDays,
   differenceInCalendarDays,
@@ -16,18 +16,20 @@ import {
 } from "date-fns";
 import { ru } from "date-fns/locale";
 import type { PaymentScheduleFormat, ProposalStage } from "@/types";
-import type { PaymentScheduleRow } from "@/lib/proposals/payment-schedule";
+import type { CustomPaymentRow, PaymentScheduleRow } from "@/lib/proposals/payment-schedule";
 import {
-  PAYMENT_SCHEDULE_FORMAT_LABELS,
+  buildPaymentScheduleRows,
   buildStageTimelineSegments,
+  isWorkStartDateSelectable,
+  normalizeWorkStartDate,
 } from "@/lib/proposals/payment-schedule";
+import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { formatCurrency, formatDate, formatDaysUntil, formatPluralCount } from "@/lib/format";
 import styles from "./public-payment-schedule.module.css";
 
 type PaymentScheduleView = "table" | "timeline";
 
 const TIMELINE_DAY_WIDTH = 44;
-const PAYMENT_LANE_LABEL_WIDTH = 120;
 
 function formatStageDurationLabel(days: number): string {
   return formatPluralCount(days, "раб. день", "раб. дня", "раб. дней");
@@ -52,6 +54,139 @@ interface TimelineColumn {
   showLabel: boolean;
   label: string;
   isWeekend: boolean;
+}
+
+interface TimelineStageBar {
+  id: string;
+  label: string;
+  meta: string;
+  startOffset: number;
+  spanDays: number;
+}
+
+interface TimelinePaymentMarker {
+  id: string;
+  label: string;
+  amount: number;
+  dateLabel: string;
+  offset: number;
+}
+
+interface TimelineLane {
+  id: string;
+  kind: "stage" | "payment";
+  stage?: TimelineStageBar;
+  payment?: TimelinePaymentMarker;
+}
+
+interface PaymentTimelineData {
+  totalWidth: number;
+  totalStageDays: number;
+  columns: TimelineColumn[];
+  stageBars: TimelineStageBar[];
+  paymentMarkers: TimelinePaymentMarker[];
+  lanes: TimelineLane[];
+}
+
+function buildAlternatingTimelineLanes(
+  stageBars: TimelineStageBar[],
+  paymentMarkers: TimelinePaymentMarker[]
+): TimelineLane[] {
+  const lanes: TimelineLane[] = [];
+
+  for (let index = 0; index < stageBars.length; index += 1) {
+    const stage = stageBars[index];
+    lanes.push({
+      id: `lane-stage-${stage.id}`,
+      kind: "stage",
+      stage,
+    });
+
+    const payment = paymentMarkers[index];
+    if (payment) {
+      lanes.push({
+        id: `lane-payment-${payment.id}`,
+        kind: "payment",
+        payment,
+      });
+    }
+  }
+
+  for (let index = stageBars.length; index < paymentMarkers.length; index += 1) {
+    const payment = paymentMarkers[index];
+    lanes.push({
+      id: `lane-payment-${payment.id}`,
+      kind: "payment",
+      payment,
+    });
+  }
+
+  return lanes;
+}
+
+function buildPaymentTimelineData(
+  rows: PaymentScheduleRow[],
+  stages: ProposalStage[],
+  workStartDate: string
+): PaymentTimelineData | null {
+  const segments = buildStageTimelineSegments(stages, workStartDate);
+  const parsedDates = [
+    workStartDate,
+    ...segments.flatMap((segment) => [segment.startDate, segment.endDate]),
+    ...rows.map((row) => row.date),
+  ]
+    .filter(Boolean)
+    .map((date) => startOfDay(parseISO(date)));
+
+  if (parsedDates.length === 0) return null;
+
+  const rangeStartDate = subDays(minDate(parsedDates), 2);
+  const rangeEndDate = addDays(maxDate(parsedDates), 6);
+  const days = eachDayOfInterval({ start: rangeStartDate, end: rangeEndDate });
+
+  const columns = days.map((day, index) => {
+    const weekday = day.getDay();
+
+    return {
+      key: format(day, "yyyy-MM-dd"),
+      dayIndex: index,
+      showLabel: weekday === 1 || index === 0,
+      label: format(day, "d MMM", { locale: ru }),
+      isWeekend: weekday === 0 || weekday === 6,
+      isToday: isSameDay(day, startOfDay(new Date())),
+    };
+  });
+
+  const getOffset = (date: string) =>
+    differenceInCalendarDays(startOfDay(parseISO(date)), rangeStartDate);
+
+  const getSpan = (startDate: string, endDate: string) =>
+    differenceInCalendarDays(startOfDay(parseISO(endDate)), startOfDay(parseISO(startDate))) + 1;
+
+  const stageBars = segments.map((segment) => ({
+    id: segment.id,
+    label: segment.name,
+    meta: formatStageDurationLabel(segment.durationDays),
+    startOffset: getOffset(segment.startDate),
+    spanDays: getSpan(segment.startDate, segment.endDate),
+  }));
+
+  const paymentMarkers = rows.map((row) => ({
+    id: row.id,
+    label: row.label,
+    amount: row.amount,
+    dateLabel: formatDate(row.date),
+    offset: getOffset(row.date),
+  }));
+
+  return {
+    totalWidth: days.length * TIMELINE_DAY_WIDTH,
+    totalStageDays: segments.reduce((sum, segment) => sum + segment.durationDays, 0),
+    columns,
+    stageBars,
+    paymentMarkers,
+    lanes: buildAlternatingTimelineLanes(stageBars, paymentMarkers),
+  };
 }
 
 function TimelineGridLines({
@@ -81,28 +216,57 @@ interface WeekDayCell {
   dayNumber: string;
   weekdayLabel: string;
   isActive: boolean;
+  isDisabled: boolean;
   isWeekend: boolean;
+  isPast: boolean;
 }
 
-function buildWeekAroundDate(dateStr: string): WeekDayCell[] {
-  const targetDate = startOfDay(parseISO(dateStr));
+function buildWeekAroundDate(
+  weekAnchorDate: string,
+  selectedDate: string,
+  today: Date = startOfDay(new Date())
+): WeekDayCell[] {
+  const targetDate = startOfDay(parseISO(weekAnchorDate));
+  const selected = startOfDay(parseISO(selectedDate));
   const weekStart = startOfWeek(targetDate, { weekStartsOn: 1, locale: ru });
 
   return Array.from({ length: 7 }, (_, index) => {
     const day = addDays(weekStart, index);
+    const isWeekend = index >= 5;
+    const isPast = day < today;
 
     return {
       iso: format(day, "yyyy-MM-dd"),
       dayNumber: format(day, "d"),
       weekdayLabel: WEEKDAY_LABELS[index],
-      isActive: isSameDay(day, targetDate),
-      isWeekend: index >= 5,
+      isActive: isSameDay(day, selected),
+      isWeekend,
+      isPast,
+      isDisabled: isWeekend || isPast,
     };
   });
 }
 
-function WorkStartWeekCalendar({ workStartDate }: { workStartDate: string }) {
-  const weekDays = useMemo(() => buildWeekAroundDate(workStartDate), [workStartDate]);
+function WorkStartWeekCalendar({
+  workStartDate,
+  weekAnchorDate,
+  onSelectDate,
+  onShiftWeek,
+}: {
+  workStartDate: string;
+  weekAnchorDate: string;
+  onSelectDate: (isoDate: string) => void;
+  onShiftWeek: (direction: -1 | 1) => void;
+}) {
+  const today = useMemo(() => startOfDay(new Date()), []);
+  const weekDays = useMemo(
+    () => buildWeekAroundDate(weekAnchorDate, workStartDate, today),
+    [today, weekAnchorDate, workStartDate]
+  );
+  const canShiftPrev = useMemo(() => {
+    const weekStart = startOfWeek(parseISO(weekAnchorDate), { weekStartsOn: 1, locale: ru });
+    return addDays(weekStart, -1) >= today;
+  }, [today, weekAnchorDate]);
   const fullDateLabel = formatDate(workStartDate);
 
   return (
@@ -111,21 +275,51 @@ function WorkStartWeekCalendar({ workStartDate }: { workStartDate: string }) {
       role="group"
       aria-label={`Дата начала работ: ${fullDateLabel}`}
     >
-      <div className={styles.weekCalendarGrid}>
-        {weekDays.map((day) => (
-          <div
-            key={day.iso}
-            className={`${styles.weekCalendarCell} ${day.isWeekend ? styles.weekCalendarCellWeekend : ""}`}
-          >
-            <span className={styles.weekCalendarWeekday}>{day.weekdayLabel}</span>
-            <span
-              className={`${styles.weekCalendarDay} ${day.isActive ? styles.weekCalendarDayActive : ""}`}
-              aria-current={day.isActive ? "date" : undefined}
+      <div className={styles.weekCalendarNav}>
+        <button
+          type="button"
+          className={styles.weekCalendarNavButton}
+          aria-label="Предыдущая неделя"
+          disabled={!canShiftPrev}
+          onClick={() => onShiftWeek(-1)}
+        >
+          <CaretLeft size={16} weight="bold" />
+        </button>
+
+        <div className={styles.weekCalendarGrid}>
+          {weekDays.map((day) => (
+            <div
+              key={day.iso}
+              className={`${styles.weekCalendarCell} ${
+                day.isWeekend ? styles.weekCalendarCellWeekend : ""
+              } ${day.isPast ? styles.weekCalendarCellPast : ""}`}
             >
-              {day.dayNumber}
-            </span>
-          </div>
-        ))}
+              <span className={styles.weekCalendarWeekday}>{day.weekdayLabel}</span>
+              <button
+                type="button"
+                className={`${styles.weekCalendarDay} ${day.isActive ? styles.weekCalendarDayActive : ""} ${
+                  day.isDisabled ? styles.weekCalendarDayDisabled : ""
+                }`}
+                aria-label={formatDate(day.iso)}
+                aria-current={day.isActive ? "date" : undefined}
+                aria-pressed={day.isActive}
+                disabled={day.isDisabled}
+                onClick={() => onSelectDate(day.iso)}
+              >
+                {day.dayNumber}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className={styles.weekCalendarNavButton}
+          aria-label="Следующая неделя"
+          onClick={() => onShiftWeek(1)}
+        >
+          <CaretRight size={16} weight="bold" />
+        </button>
       </div>
     </div>
   );
@@ -136,6 +330,7 @@ interface PublicPaymentScheduleProps {
   workStartDate: string;
   format: PaymentScheduleFormat;
   stages?: ProposalStage[];
+  customRows?: CustomPaymentRow[];
 }
 
 function PaymentViewToggle({
@@ -177,7 +372,7 @@ function PaymentTableView({ rows }: { rows: PaymentScheduleRow[] }) {
       <div className={styles.table}>
         <div className={styles.tableHeader}>
           <span>Дата</span>
-          <span>За что</span>
+          <span>Основание платежа</span>
           <span className="text-right">Сумма</span>
         </div>
         {rows.map((row) => (
@@ -202,66 +397,8 @@ function PaymentTimelineView({
   stages: ProposalStage[];
   workStartDate: string;
 }) {
-  const segments = buildStageTimelineSegments(stages, workStartDate);
   const totalAmount = rows.reduce((sum, row) => sum + row.amount, 0);
-
-  const timeline = useMemo(() => {
-    const parsedDates = [
-      workStartDate,
-      ...segments.flatMap((segment) => [segment.startDate, segment.endDate]),
-      ...rows.map((row) => row.date),
-    ]
-      .filter(Boolean)
-      .map((date) => startOfDay(parseISO(date)));
-
-    if (parsedDates.length === 0) return null;
-
-    const rangeStartDate = subDays(minDate(parsedDates), 2);
-    const rangeEndDate = addDays(maxDate(parsedDates), 6);
-    const days = eachDayOfInterval({ start: rangeStartDate, end: rangeEndDate });
-    const rangeStart = format(rangeStartDate, "yyyy-MM-dd");
-
-    const columns = days.map((day, index) => {
-      const weekday = day.getDay();
-
-      return {
-        key: format(day, "yyyy-MM-dd"),
-        dayIndex: index,
-        showLabel: weekday === 1 || index === 0,
-        label: format(day, "d MMM", { locale: ru }),
-        isWeekend: weekday === 0 || weekday === 6,
-        isToday: isSameDay(day, startOfDay(new Date())),
-      };
-    });
-
-    const getOffset = (date: string) =>
-      differenceInCalendarDays(startOfDay(parseISO(date)), rangeStartDate);
-
-    const getSpan = (startDate: string, endDate: string) =>
-      differenceInCalendarDays(startOfDay(parseISO(endDate)), startOfDay(parseISO(startDate))) + 1;
-
-    return {
-      rangeStart,
-      totalDays: days.length,
-      totalWidth: days.length * TIMELINE_DAY_WIDTH,
-      columns,
-      stageBars: segments.map((segment) => ({
-        id: segment.id,
-        label: segment.name,
-        meta: formatStageDurationLabel(segment.durationDays),
-        startOffset: getOffset(segment.startDate),
-        spanDays: getSpan(segment.startDate, segment.endDate),
-      })),
-      totalStageDays: segments.reduce((sum, segment) => sum + segment.durationDays, 0),
-      paymentMarkers: rows.map((row) => ({
-        id: row.id,
-        label: row.label,
-        amount: row.amount,
-        dateLabel: formatDate(row.date),
-        offset: getOffset(row.date),
-      })),
-    };
-  }, [rows, segments, workStartDate]);
+  const timeline = buildPaymentTimelineData(rows, stages, workStartDate);
 
   if (!timeline) return null;
 
@@ -306,56 +443,50 @@ function PaymentTimelineView({
             ))}
           </div>
 
-          <div className={styles.hTimelineStages}>
-            {timeline.stageBars.map((bar) => (
-              <div key={bar.id} className={styles.hTimelineStageLane} style={{ width: timeline.totalWidth }}>
+          <div className={styles.hTimelineBoard}>
+            {timeline.lanes.map((lane, laneIndex) => (
+              <div
+                key={lane.id}
+                className={`${styles.hTimelineLane} ${
+                  lane.kind === "stage" ? styles.hTimelineLaneStage : styles.hTimelineLanePayment
+                }`}
+                style={{ width: timeline.totalWidth }}
+              >
                 <TimelineGridLines columns={timeline.columns} dayWidth={TIMELINE_DAY_WIDTH} />
 
-                <div
-                  className={styles.hTimelineStageBar}
-                  style={{
-                    left: bar.startOffset * TIMELINE_DAY_WIDTH + 4,
-                    width: Math.max(bar.spanDays * TIMELINE_DAY_WIDTH - 8, 72),
-                  }}
-                  title={`${bar.label}: ${bar.meta}`}
-                >
-                  <span className={styles.hTimelineStageBarTitle}>{bar.label}</span>
-                  <span className={styles.hTimelineStageBarMeta}>{bar.meta}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {timeline.paymentMarkers.length > 0 ? (
-            <div
-              className={styles.hTimelinePaymentLane}
-              style={{ width: timeline.totalWidth, minWidth: timeline.totalWidth + PAYMENT_LANE_LABEL_WIDTH }}
-            >
-              <div className={styles.hTimelinePaymentLaneLabel}>Оплаты</div>
-
-              <div className={styles.hTimelinePaymentTrack} style={{ width: timeline.totalWidth }}>
-                <TimelineGridLines columns={timeline.columns} dayWidth={TIMELINE_DAY_WIDTH} />
-
-                {timeline.paymentMarkers.map((marker, index) => (
+                {lane.kind === "stage" && lane.stage ? (
                   <div
-                    key={marker.id}
+                    className={styles.hTimelineStageBar}
+                    style={{
+                      left: lane.stage.startOffset * TIMELINE_DAY_WIDTH + 4,
+                      width: Math.max(lane.stage.spanDays * TIMELINE_DAY_WIDTH - 8, 72),
+                    }}
+                    title={`${lane.stage.label}: ${lane.stage.meta}`}
+                  >
+                    <span className={styles.hTimelineStageBarTitle}>{lane.stage.label}</span>
+                    <span className={styles.hTimelineStageBarMeta}>{lane.stage.meta}</span>
+                  </div>
+                ) : null}
+
+                {lane.kind === "payment" && lane.payment ? (
+                  <div
                     className={styles.hTimelinePaymentMarker}
                     style={{
-                      left: marker.offset * TIMELINE_DAY_WIDTH + TIMELINE_DAY_WIDTH / 2,
-                      animationDelay: `${index * 70}ms`,
+                      left: lane.payment.offset * TIMELINE_DAY_WIDTH + TIMELINE_DAY_WIDTH / 2,
+                      animationDelay: `${laneIndex * 70}ms`,
                     }}
-                    title={`${marker.dateLabel}: ${formatCurrency(marker.amount)} — ${marker.label}`}
+                    title={`${lane.payment.dateLabel}: ${formatCurrency(lane.payment.amount)} — ${lane.payment.label}`}
                   >
                     <span className={styles.hTimelinePaymentPin} aria-hidden />
                     <span className={styles.hTimelinePaymentAmount}>
-                      {formatCurrency(marker.amount)}
+                      {formatCurrency(lane.payment.amount)}
                     </span>
-                    <span className={styles.hTimelinePaymentBubble}>{marker.label}</span>
+                    <span className={styles.hTimelinePaymentBubble}>{lane.payment.label}</span>
                   </div>
-                ))}
+                ) : null}
               </div>
-            </div>
-          ) : null}
+            ))}
+          </div>
         </div>
       </div>
 
@@ -365,14 +496,75 @@ function PaymentTimelineView({
 }
 
 export function PublicPaymentSchedule({
-  rows,
-  workStartDate,
+  rows: initialRows,
+  workStartDate: initialWorkStartDate,
   format: scheduleFormat,
   stages = [],
+  customRows = [],
 }: PublicPaymentScheduleProps) {
   const [view, setView] = useState<PaymentScheduleView>("table");
-  const daysUntilStart = formatDaysUntil(workStartDate);
-  const startDateLabel = format(parseISO(workStartDate), "d MMMM yyyy", { locale: ru });
+  const [selectedWorkStartDate, setSelectedWorkStartDate] = useState(() =>
+    normalizeWorkStartDate(initialWorkStartDate)
+  );
+  const [weekAnchorDate, setWeekAnchorDate] = useState(() =>
+    normalizeWorkStartDate(initialWorkStartDate)
+  );
+
+  useEffect(() => {
+    const nextDate = normalizeWorkStartDate(initialWorkStartDate);
+    setSelectedWorkStartDate(nextDate);
+    setWeekAnchorDate(nextDate);
+  }, [initialWorkStartDate]);
+
+  const shiftedCustomRows = useMemo(() => {
+    if (scheduleFormat !== "custom" || customRows.length === 0) {
+      return customRows;
+    }
+
+    const delta = differenceInCalendarDays(
+      startOfDay(parseISO(selectedWorkStartDate)),
+      startOfDay(parseISO(initialWorkStartDate))
+    );
+
+    if (delta === 0) {
+      return customRows;
+    }
+
+    return customRows.map((row) => ({
+      ...row,
+      date: format(addDays(parseISO(row.date), delta), "yyyy-MM-dd"),
+    }));
+  }, [customRows, initialWorkStartDate, scheduleFormat, selectedWorkStartDate]);
+
+  const computedRows = useMemo(
+    () =>
+      buildPaymentScheduleRows({
+        format: scheduleFormat,
+        workStartDate: selectedWorkStartDate,
+        stages,
+        customRows: shiftedCustomRows,
+      }),
+    [scheduleFormat, selectedWorkStartDate, shiftedCustomRows, stages]
+  );
+
+  const displayRows = computedRows.length > 0 ? computedRows : initialRows;
+  const daysUntilStart = formatDaysUntil(selectedWorkStartDate);
+  const startDateLabel = format(parseISO(selectedWorkStartDate), "d MMMM yyyy", { locale: ru });
+
+  const handleSelectDate = (isoDate: string) => {
+    if (!isWorkStartDateSelectable(isoDate)) return;
+    setSelectedWorkStartDate(isoDate);
+    setWeekAnchorDate(isoDate);
+  };
+
+  const handleShiftWeek = (direction: -1 | 1) => {
+    if (direction === -1) {
+      const weekStart = startOfWeek(parseISO(weekAnchorDate), { weekStartsOn: 1, locale: ru });
+      if (addDays(weekStart, -1) < startOfDay(new Date())) return;
+    }
+
+    setWeekAnchorDate((current) => format(addDays(parseISO(current), direction * 7), "yyyy-MM-dd"));
+  };
 
   return (
     <div className="space-y-6">
@@ -389,21 +581,28 @@ export function PublicPaymentSchedule({
                 ) : null}
               </div>
 
-              <WorkStartWeekCalendar workStartDate={workStartDate} />
+              <WorkStartWeekCalendar
+                workStartDate={selectedWorkStartDate}
+                weekAnchorDate={weekAnchorDate}
+                onSelectDate={handleSelectDate}
+                onShiftWeek={handleShiftWeek}
+              />
             </div>
-
-            <p className={styles.formatNote}>{PAYMENT_SCHEDULE_FORMAT_LABELS[scheduleFormat]}</p>
           </div>
 
-          {rows.length > 0 ? <PaymentViewToggle view={view} onChange={setView} /> : null}
+          {displayRows.length > 0 ? <PaymentViewToggle view={view} onChange={setView} /> : null}
         </div>
       </div>
 
-      {rows.length > 0 ? (
+      {displayRows.length > 0 ? (
         view === "table" ? (
-          <PaymentTableView rows={rows} />
+          <PaymentTableView rows={displayRows} />
         ) : (
-          <PaymentTimelineView rows={rows} stages={stages} workStartDate={workStartDate} />
+          <PaymentTimelineView
+            rows={displayRows}
+            stages={stages}
+            workStartDate={selectedWorkStartDate}
+          />
         )
       ) : (
         <div className={`${styles.card} px-6 py-8 cp-text-body text-[var(--cp-text-secondary)]`}>

@@ -1,7 +1,9 @@
 import type {
   BlockType,
   ContentBlock,
+  ContentCard,
   Employee,
+  LibraryMediaAsset,
   LibraryStage,
   PaymentScheduleFormat,
   ProposalStage,
@@ -9,6 +11,7 @@ import type {
   ServiceTemplate,
   TemplateSection,
   TemplateVariant,
+  TextCpStructureBlock,
   WizardSection,
   WorkFormat,
 } from "@/types";
@@ -23,6 +26,7 @@ import {
   DEFAULT_TEXT_CP_GENERATION_PROMPT,
   resolveTextCpBlocksFromTemplate,
 } from "@/lib/proposals/text-cp-structure";
+import { cloneTextCpBlocksFromVariantContent } from "@/lib/library/content-text-variant";
 import { resolvePaymentScheduleFormatFromLegacy, defaultWorkStartDate } from "@/lib/proposals/payment-schedule";
 import { computeBlockMetrics } from "@/lib/proposals/stage-blocks";
 import { sumStageDays } from "@/lib/proposals/stage-pricing";
@@ -41,6 +45,7 @@ import {
   type WizardStageBlock,
   type WizardTemplateVariant,
 } from "@/lib/proposals/stage-blocks";
+import { resolveContentBlockPayload } from "@/lib/library/content-combo";
 
 const WORK_FORMAT_BY_TYPE: Record<ProposalType, WorkFormat> = {
   design: "design_first",
@@ -50,16 +55,7 @@ const WORK_FORMAT_BY_TYPE: Record<ProposalType, WorkFormat> = {
 };
 
 /** Section types that can reference a library content block */
-export const TEMPLATE_CONTENT_SECTION_TYPES: BlockType[] = [
-  "text",
-  "why-us",
-  "awards",
-  "articles",
-  "included",
-  "benefits",
-  "guarantees",
-  "contacts",
-];
+export { LIBRARY_CONTENT_BLOCK_SECTION_TYPES as TEMPLATE_CONTENT_SECTION_TYPES } from "@/lib/library/content-block-section-types";
 
 export function createDefaultTemplateSections(): TemplateSection[] {
   return DEFAULT_SECTIONS.map((section, order) => ({
@@ -187,6 +183,24 @@ export function buildSectionContentBlockIds(
   return ids;
 }
 
+export function resolveWizardTextCpBlocks(
+  template: ServiceTemplate,
+  contentBlocks: ContentBlock[]
+): TextCpStructureBlock[] {
+  const textSection = template.sections.find(
+    (section) => section.type === "text" && section.contentBlockId
+  );
+
+  if (textSection?.contentBlockId) {
+    const linked = contentBlocks.find((block) => block.id === textSection.contentBlockId);
+    if (linked) {
+      return cloneTextCpBlocksFromVariantContent(linked.defaultContent);
+    }
+  }
+
+  return resolveTextCpBlocksFromTemplate(template);
+}
+
 export function presetStagesToProposalStages(
   presetStages: Omit<ProposalStage, "id">[]
 ): ProposalStage[] {
@@ -237,7 +251,12 @@ export function templateToWizardState(
     : { totalCost: normalized.minCost, estimatedWeeks: normalized.estimatedWeeks, totalDays: 0, allStages: [] };
 
   const sectionContentByType = library
-    ? buildSectionContentFromTemplate(normalized, library.contentBlocks)
+    ? buildSectionContentFromTemplate(
+        normalized,
+        library.contentBlocks,
+        library.contentCards,
+        library.mediaAssets ?? []
+      )
     : {};
 
   return {
@@ -262,7 +281,9 @@ export function templateToWizardState(
     manualTotalWeeks: activeVariantTotals.estimatedWeeks || normalized.estimatedWeeks,
     stageCostPrecision: normalized.stageCostPrecision ?? "approximate",
     textCpContentMode: normalized.textCpContentMode ?? "template",
-    textCpBlocks: resolveTextCpBlocksFromTemplate(normalized),
+    textCpBlocks: library
+      ? resolveWizardTextCpBlocks(normalized, library.contentBlocks)
+      : resolveTextCpBlocksFromTemplate(normalized),
     textCpGenerationPrompt: normalized.textCpGenerationPrompt ?? DEFAULT_TEXT_CP_GENERATION_PROMPT,
     paymentScheduleFormat: normalized.paymentScheduleFormat ?? "fifty_fifty",
     generatedBlocks: [],
@@ -340,7 +361,9 @@ export function getTemplateEstimatedCost(
 
 export function buildSectionContentFromTemplate(
   template: ServiceTemplate,
-  contentBlocks: ContentBlock[]
+  contentBlocks: ContentBlock[],
+  contentCards: ContentCard[] = [],
+  mediaAssets: LibraryMediaAsset[] = []
 ): Partial<Record<BlockType, Record<string, unknown>>> {
   const contentByType: Partial<Record<BlockType, Record<string, unknown>>> = {};
 
@@ -348,7 +371,7 @@ export function buildSectionContentFromTemplate(
     if (!section.enabled || !section.contentBlockId) continue;
     const block = contentBlocks.find((item) => item.id === section.contentBlockId);
     if (block) {
-      contentByType[section.type] = { ...block.defaultContent };
+      contentByType[section.type] = resolveContentBlockPayload(block, contentCards, mediaAssets);
     }
   }
 
@@ -359,6 +382,8 @@ export interface ApplyServiceTemplateInput {
   stages: LibraryStage[];
   employees: Employee[];
   contentBlocks: ContentBlock[];
+  contentCards: ContentCard[];
+  mediaAssets?: LibraryMediaAsset[];
 }
 
 export function applyServiceTemplateToWizard(
@@ -418,12 +443,19 @@ export function applyServiceTemplateToWizard(
     caseIds: normalized.caseIds,
     paymentScheduleId: normalized.paymentScheduleId,
     paymentScheduleFormat: normalized.paymentScheduleFormat ?? "fifty_fifty",
-    sectionContentByType: buildSectionContentFromTemplate(normalized, library.contentBlocks),
+    sectionContentByType: buildSectionContentFromTemplate(
+      normalized,
+      library.contentBlocks,
+      library.contentCards,
+      library.mediaAssets ?? []
+    ),
     pricingMode: pricingTotals.allStages.length > 0 ? "manual" : "ai",
     stageCostCalcMode: "custom",
     stageCostPrecision: normalized.stageCostPrecision ?? "approximate",
     textCpContentMode: normalized.textCpContentMode ?? "template",
-    textCpBlocks: resolveTextCpBlocksFromTemplate(normalized),
+    textCpBlocks: library
+      ? resolveWizardTextCpBlocks(normalized, library.contentBlocks)
+      : resolveTextCpBlocksFromTemplate(normalized),
     textCpGenerationPrompt: normalized.textCpGenerationPrompt ?? DEFAULT_TEXT_CP_GENERATION_PROMPT,
     workStartDate: defaultWorkStartDate(),
     customPaymentRows: [],
